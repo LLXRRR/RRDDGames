@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070d19">
+  <title>RRDDGames — Play Beyond</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="RRDDGames home">RRDDGames</a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a class="active" href="#games">Games</a>
+      <a href="#categories">Categories</a>
+      <a href="#about">About</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" aria-label="RRDDGames">
+      <div class="hero-overlay"></div>
+      <div class="hero-content">
+        <p class="eyebrow">THE NEXT LEVEL STARTS HERE</p>
+        <h1>Choose your next game.</h1>
+        <p class="hero-subtitle">A collection of games. One place to play.</p>
+      </div>
+    </section>
+
+    <section class="games-section" id="games">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">THE COLLECTION</p>
+          <h2>Explore games</h2>
+        </div>
+        <span class="game-count" id="game-count">12 GAMES</span>
+      </div>
+
+      <div class="toolbar">
+        <label class="search-wrap">
+          <span class="sr-only">Search games</span>
+          <span aria-hidden="true">⌕</span>
+          <input id="game-search" type="search" placeholder="Search games..." autocomplete="off">
+        </label>
+        <div class="filters" id="categories" aria-label="Filter by category">
+          <button class="filter active" data-category="All">All</button>
+          <button class="filter" data-category="Arcade">Arcade</button>
+          <button class="filter" data-category="Puzzle">Puzzle</button>
+          <button class="filter" data-category="Sports">Sports</button>
+          <button class="filter" data-category="Adventure">Adventure</button>
+          <button class="filter" data-category="Simulation">Simulation</button>
+        </div>
+      </div>
+
+      <div class="game-grid" id="game-grid"></div>
+      <p class="empty-state" id="empty-state" hidden>No games match your search.</p>
+    </section>
+  </main>
+
+  <footer id="about">
+    <span class="footer-brand">RRDDGames</span>
+    <span>PLAY BEYOND THE ORDINARY.</span>
+  </footer>
+  <script src="js/main.js"></script>
+</body>
+</html>

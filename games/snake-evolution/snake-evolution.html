@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snake Evolution | RRDDGames</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+    --bg: #070d19;
+    --panel: #0d1b2e;
+    --panel-light: #10263d;
+    --cyan: #28dcff;
+    --cyan-light: #83edff;
+    --muted: #91a9c0;
+    --border: #16718e;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: white;
+    font-family: Inter, sans-serif;
+}
+
+header {
+    position: relative;
+    text-align: center;
+    padding: 22px;
+    border-bottom: 1px solid #16435c;
+    background: #050c18;
+}
+
+.logo {
+    display: inline-block;
+    padding: 12px 28px;
+    border: 1px solid var(--cyan);
+    border-radius: 8px;
+    color: var(--cyan-light);
+    font: 800 22px Orbitron, sans-serif;
+    letter-spacing: 2px;
+    box-shadow: 0 0 15px #087da8;
+}
+
+.back {
+    position: absolute;
+    left: 25px;
+    top: 33px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+}
+
+.back:hover { color: var(--cyan-light); }
+
+main {
+    width: min(1000px, 92%);
+    margin: 38px auto;
+}
+
+h1 {
+    margin: 0 0 8px;
+    font: 700 30px Orbitron, sans-serif;
+    letter-spacing: 1px;
+}
+
+.subtitle {
+    margin: 0 0 26px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.eyebrow {
+    margin-bottom: 9px;
+    color: var(--cyan);
+    font: 700 10px Orbitron, sans-serif;
+    letter-spacing: 3px;
+}
+
+.mode-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.mode-card {
+    min-height: 255px;
+    padding: 24px;
+    background: linear-gradient(145deg, #10243a, #0a1728);
+    border: 1px solid #17617c;
+    border-radius: 12px;
+    box-shadow: 0 0 22px #062b40;
+    display: flex;
+    flex-direction: column;
+}
+
+.mode-card.innovative { border-color: #8054bd; }
+
+.mode-icon {
+    font-size: 36px;
+    margin-bottom: 13px;
+}
+
+.mode-card h2 {
+    margin: 0 0 9px;
+    font: 700 18px Orbitron, sans-serif;
+}
+
+.mode-card p {
+    margin: 0 0 18px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.mode-card ul {
+    margin: 0 0 20px;
+    padding-left: 18px;
+    color: #b6cad9;
+    font-size: 12px;
+    line-height: 1.9;
+}
+
+button {
+    padding: 11px 18px;
+    border: 1px solid var(--cyan);
+    border-radius: 7px;
+    background: #102c43;
+    color: var(--cyan-light);
+    cursor: pointer;
+    font: 600 12px Inter, sans-serif;
+    transition: background .15s, transform .15s;
+}
+
+button:hover {
+    background: #155273;
+    transform: translateY(-1px);
+}
+
+button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.primary {
+    background: var(--cyan);
+    color: #071322;
+    border-color: var(--cyan);
+}
+
+.primary:hover { background: #83edff; }
+
+.mode-card button { width: 100%; margin-top: auto; }
+
+.mode-card.innovative button {
+    border-color: #bb8cff;
+    color: #e1caff;
+    background: #34234b;
+}
+
+.mode-card.innovative button:hover { background: #4a3069; }
+
+.menu-note, .instructions {
+    margin-top: 20px;
+    padding: 16px 18px;
+    background: var(--panel);
+    border: 1px solid #173b55;
+    border-radius: 9px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.menu-note strong, .instructions strong { color: var(--cyan-light); }
+
+.hidden { display: none !important; }
+
+.game-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.game-heading .subtitle { margin: 0; }
+
+.game-container {
+    position: relative;
+    padding: 15px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 0 25px #062b40;
+}
+
+.scoreboard {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    padding: 4px 4px 14px;
+    font: 700 11px Orbitron, sans-serif;
+}
+
+.score-item { color: var(--muted); }
+.score-item span {
+    display: block;
+    margin-top: 5px;
+    color: var(--cyan);
+    font-size: 17px;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #081629;
+    border: 1px solid #173b55;
+    border-radius: 7px;
+    touch-action: none;
+}
+
+.game-controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 15px;
+}
+
+.secondary { border-color: #54748c; color: #c1d5e3; }
+
+.touch-controls {
+    display: none;
+    width: 174px;
+    margin: 18px auto 0;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+}
+
+.touch-controls button {
+    min-height: 43px;
+    padding: 8px;
+    font-size: 17px;
+}
+
+.touch-controls .empty { visibility: hidden; }
+
+.evolution-panel {
+    position: absolute;
+    z-index: 5;
+    inset: 52px 15px 74px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    border-radius: 8px;
+    background: rgba(3, 9, 22, .94);
+    backdrop-filter: blur(5px);
+}
+
+.evolution-content {
+    width: min(680px, 100%);
+    text-align: center;
+}
+
+.evolution-content h2 {
+    margin: 0 0 8px;
+    color: #d7b7ff;
+    font: 700 23px Orbitron, sans-serif;
+}
+
+.evolution-content > p {
+    margin: 0 0 20px;
+    color: #b6cad9;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.ability-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.ability-card {
+    min-height: 145px;
+    padding: 14px 10px;
+    border-color: #8054bd;
+    background: #171d35;
+    color: white;
+}
+
+.ability-card strong {
+    display: block;
+    margin-bottom: 8px;
+    color: #e1caff;
+    font: 700 11px Orbitron, sans-serif;
+}
+
+.ability-card small {
+    display: block;
+    color: #b3bfd1;
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.ability-card .pick {
+    display: block;
+    margin-top: 10px;
+    color: #d7b7ff;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #58758d;
+    font: 10px Orbitron, sans-serif;
+    letter-spacing: 2px;
+}
+
+@media (max-width: 700px) {
+    .back { position: static; display: block; margin-bottom: 12px; }
+    h1 { font-size: 23px; }
+    .mode-grid { grid-template-columns: 1fr; }
+    .mode-card { min-height: 220px; }
+    .game-heading { align-items: flex-start; flex-direction: column; }
+    .scoreboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .touch-controls { display: grid; }
+    .evolution-panel { inset: 48px 10px 70px; padding: 10px; }
+    .evolution-content h2 { font-size: 18px; }
+    .ability-grid { gap: 6px; }
+    .ability-card { padding: 10px 6px; min-height: 150px; }
+    .ability-card strong { font-size: 9px; }
+    .ability-card small { font-size: 9px; }
+}
+</style>
+</head>
+
+<body>
+<header>
+    <a class="back" href="../../index.html">← All games</a>
+    <div class="logo">RRDDGames</div>
+</header>
+
+<main>
+    <section id="menuView">
+        <div class="eyebrow">RRDDGAMES ORIGINAL</div>
+        <h1>SNAKE EVOLUTION</h1>
+        <p class="subtitle">Eat, grow, evolve — and watch out for the rival snakes.</p>
+
+        <div class="mode-grid">
+            <article class="mode-card">
+                <div class="mode-icon">🐍</div>
+                <h2>CLASSIC MODE</h2>
+                <p>The familiar Snake challenge with a few new rivals in the arena.</p>
+                <ul>
+                    <li>Collect food and grow longer.</li>
+                    <li>Avoid walls, yourself and computer snakes.</li>
+                    <li>The game gradually gets faster.</li>
+                </ul>
+                <button class="primary" id="classicBtn">PLAY CLASSIC</button>
+            </article>
+
+            <article class="mode-card innovative">
+                <div class="mode-icon">✨</div>
+                <h2>INNOVATIVE MODE</h2>
+                <p>Build your own evolved snake by choosing abilities as you progress.</p>
+                <ul>
+                    <li>Your snake changes appearance as it evolves.</li>
+                    <li>Choose abilities at evolution milestones.</li>
+                    <li>Computer snakes compete for the food too.</li>
+                </ul>
+                <button id="innovativeBtn">ENTER EVOLUTION</button>
+            </article>
+        </div>
+
+        <div class="menu-note">
+            <strong>WATCH OUT:</strong> Two computer-controlled snakes roam the arena in both modes.
+            Touching any part of a rival snake ends your run.
+        </div>
+    </section>
+
+    <section id="gameView" class="hidden">
+        <div class="game-heading">
+            <div>
+                <div class="eyebrow" id="modeLabel">CLASSIC MODE</div>
+                <h1>SNAKE EVOLUTION</h1>
+                <p class="subtitle" id="modeDescription">Collect food. Avoid the rivals.</p>
+            </div>
+            <button class="secondary" id="menuBtn">← MODE SELECT</button>
+        </div>
+
+        <div class="game-container">
+            <div class="scoreboard">
+                <div class="score-item">SCORE<span id="scoreText">00000</span></div>
+                <div class="score-item">BEST<span id="bestText">00000</span></div>
+                <div class="score-item">EVOLUTION<span id="stageText">—</span></div>
+                <div class="score-item">RIVALS<span id="rivalText">2 ACTIVE</span></div>
+            </div>
+
+            <canvas id="game" width="900" height="540" aria-label="Snake Evolution game board"></canvas>
+
+            <div class="evolution-panel hidden" id="evolutionPanel">
+                <div class="evolution-content">
+                    <div class="eyebrow">EVOLUTION UNLOCKED</div>
+                    <h2 id="evolutionTitle">CHOOSE YOUR NEXT ABILITY</h2>
+                    <p>Your snake has evolved visually. Choose one ability to shape how it plays.</p>
+                    <div class="ability-grid">
+                        <button class="ability-card" data-ability="swift">
+                            <strong>⚡ QUICKSTEP</strong>
+                            <small>Move a little faster. Each choice increases your movement speed.</small>
+                            <span class="pick">SELECT ABILITY</span>
+                        </button>
+                        <button class="ability-card" data-ability="energy">
+                            <strong>💎 ENERGY CORE</strong>
+                            <small>Earn 5 extra points every time you collect food.</small>
+                            <span class="pick">SELECT ABILITY</span>
+                        </button>
+                        <button class="ability-card" data-ability="growth">
+                            <strong>🌱 GROWTH CORE</strong>
+                            <small>Grow one additional segment whenever you eat food.</small>
+                            <span class="pick">SELECT ABILITY</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="game-controls">
+                <button class="primary" id="pauseBtn">PAUSE</button>
+                <button class="secondary" id="restartBtn">RESTART</button>
+            </div>
+        </div>
+
+        <div class="touch-controls" aria-label="Touch movement controls">
+            <button class="empty" tabindex="-1"> </button>
+            <button data-direction="up" aria-label="Up">▲</button>
+            <button class="empty" tabindex="-1"> </button>
+            <button data-direction="left" aria-label="Left">◀</button>
+            <button data-direction="down" aria-label="Down">▼</button>
+            <button data-direction="right" aria-label="Right">▶</button>
+        </div>
+
+        <div class="instructions">
+            <strong>HOW TO PLAY</strong><br>
+            Move: Arrow keys or W A S D<br>
+            Pause / Resume: P or the PAUSE button<br>
+            Mobile: Use the directional buttons below the game<br>
+            Avoid the walls, your own body and both computer snakes.
+        </div>
+    </section>
+</main>
+
+<footer>RRDDGAMES · PLAY BEYOND THE ORDINARY</footer>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const menuView = document.getElementById("menuView");
+const gameView = document.getElementById("gameView");
+const scoreText = document.getElementById("scoreText");
+const bestText = document.getElementById("bestText");
+const stageText = document.getElementById("stageText");
+const rivalText = document.getElementById("rivalText");
+const modeLabel = document.getElementById("modeLabel");
+const modeDescription = document.getElementById("modeDescription");
+const pauseBtn = document.getElementById("pauseBtn");
+const evolutionPanel = document.getElementById("evolutionPanel");
+const evolutionTitle = document.getElementById("evolutionTitle");
+
+const WIDTH = canvas.width;
+const HEIGHT = canvas.height;
+const CELL = 20;
+const COLUMNS = WIDTH / CELL;
+const ROWS = HEIGHT / CELL;
+
+const DIRECTIONS = {
+    up: { x: 0, y: -1, name: "up" },
+    down: { x: 0, y: 1, name: "down" },
+    left: { x: -1, y: 0, name: "left" },
+    right: { x: 1, y: 0, name: "right" }
+};
+
+const STAGE_COLORS = ["#55e69a", "#36dcff", "#bd8aff"];
+
+let state = "menu";
+let mode = "classic";
+let score = 0;
+let best = 0;
+let playerSnake = [];
+let computerSnakes = [];
+let food = null;
+let direction = DIRECTIONS.right;
+let nextDirection = DIRECTIONS.right;
+let evolutionStage = 1;
+let nextEvolutionScore = 50;
+let abilities = { swift: 0, energy: 0, growth: 0 };
+let animationId = null;
+let lastTime = 0;
+let accumulator = 0;
+let endMessage = "";
+
+function sameCell(a, b) {
+    return a.x === b.x && a.y === b.y;
+}
+
+function isInsideBoard(cell) {
+    return cell.x >= 0 && cell.x < COLUMNS && cell.y >= 0 && cell.y < ROWS;
+}
+
+function isOpposite(a, b) {
+    return a.x + b.x === 0 && a.y + b.y === 0;
+}
+
+function turnLeft(dir) {
+    if (dir.name === "up") return DIRECTIONS.left;
+    if (dir.name === "left") return DIRECTIONS.down;
+    if (dir.name === "down") return DIRECTIONS.right;
+    return DIRECTIONS.up;
+}
+
+function turnRight(dir) {
+    if (dir.name === "up") return DIRECTIONS.right;
+    if (dir.name === "right") return DIRECTIONS.down;
+    if (dir.name === "down") return DIRECTIONS.left;
+    return DIRECTIONS.up;
+}
+
+function occupiedCells() {
+    const cells = [...playerSnake];
+    for (const rival of computerSnakes) cells.push(...rival.body);
+    return cells;
+}
+
+function spawnFood() {
+    const occupied = occupiedCells();
+    const freeCells = [];
+
+    for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLUMNS; x++) {
+            const candidate = { x, y };
+            if (!occupied.some(part => sameCell(part, candidate))) {
+                freeCells.push(candidate);
+            }
+        }
+    }
+
+    if (freeCells.length === 0) return null;
+    return freeCells[Math.floor(Math.random() * freeCells.length)];
+}
+
+function createComputerSnake(name, color, startX, startY) {
+    return {
+        name,
+        color,
+        direction: DIRECTIONS.left,
+        body: [
+            { x: startX, y: startY },
+            { x: startX + 1, y: startY },
+            { x: startX + 2, y: startY },
+            { x: startX + 3, y: startY }
+        ]
+    };
+}
+
+function stopAnimation() {
+    if (animationId !== null) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+    }
+}
+
+function startGame(selectedMode) {
+    stopAnimation();
+
+    mode = selectedMode;
+    state = "running";
+    score = 0;
+    playerSnake = [
+        { x: 10, y: 13 },
+        { x: 9, y: 13 },
+        { x: 8, y: 13 },
+        { x: 7, y: 13 }
+    ];
+
+    computerSnakes = [
+        createComputerSnake("BOT 01", "#ffad5c", 34, 7),
+        createComputerSnake("BOT 02", "#bd8aff", 34, 20)
+    ];
+
+    direction = DIRECTIONS.right;
+    nextDirection = DIRECTIONS.right;
+    evolutionStage = 1;
+    nextEvolutionScore = 50;
+    abilities = { swift: 0, energy: 0, growth: 0 };
+    endMessage = "";
+    accumulator = 0;
+    lastTime = performance.now();
+    evolutionPanel.classList.add("hidden");
+    pauseBtn.textContent = "PAUSE";
+
+    modeLabel.textContent = mode === "classic" ? "CLASSIC MODE" : "INNOVATIVE MODE";
+    modeDescription.textContent = mode === "classic"
+        ? "Collect food. Avoid the rivals. Survive as long as you can."
+        : "Evolve your snake and choose abilities as you progress.";
+
+    menuView.classList.add("hidden");
+    gameView.classList.remove("hidden");
+
+    food = spawnFood();
+    updateHUD();
+    draw();
+    animationId = requestAnimationFrame(gameLoop);
+}
+
+function returnToMenu() {
+    stopAnimation();
+    state = "menu";
+    evolutionPanel.classList.add("hidden");
+    gameView.classList.add("hidden");
+    menuView.classList.remove("hidden");
+}
+
+function updateHUD() {
+    scoreText.textContent = String(score).padStart(5, "0");
+
+    const storageKey = mode === "classic" ? "rrddSnakeClassicBest" : "rrddSnakeInnovativeBest";
+    try {
+        best = Number(localStorage.getItem(storageKey)) || 0;
+    } catch (error) {
+        best = 0;
+    }
+
+    bestText.textContent = String(best).padStart(5, "0");
+    stageText.textContent = mode === "classic" ? "—" : `STAGE ${evolutionStage}`;
+    rivalText.textContent = `${computerSnakes.length} ACTIVE`;
+}
+
+function getMoveInterval() {
+    const base = mode === "classic" ? 150 : 142;
+    const scoreSpeedUp = Math.floor(score / 50) * 7;
+    const abilitySpeedUp = abilities.swift * 8;
+    return Math.max(72, base - scoreSpeedUp - abilitySpeedUp);
+}
+
+function setDirection(newDirection) {
+    if (state !== "running") return;
+    if (isOpposite(newDirection, direction)) return;
+    nextDirection = newDirection;
+}
+
+function playerCollision(nextHead, eating) {
+    if (!isInsideBoard(nextHead)) {
+        gameOver("You hit the arena wall!");
+        return true;
+    }
+
+    const bodyToCheck = eating ? playerSnake : playerSnake.slice(0, -1);
+    if (bodyToCheck.some(part => sameCell(part, nextHead))) {
+        gameOver("You ran into your own tail!");
+        return true;
+    }
+
+    for (const rival of computerSnakes) {
+        if (rival.body.some(part => sameCell(part, nextHead))) {
+            gameOver(`You collided with ${rival.name}!`);
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function chooseComputerDirection(rival, rivalIndex) {
+    const candidates = [
+        rival.direction,
+        turnLeft(rival.direction),
+        turnRight(rival.direction)
+    ];
+
+    const otherRivals = computerSnakes.filter((_, index) => index !== rivalIndex);
+    const validMoves = [];
+
+    for (const candidate of candidates) {
+        const next = {
+            x: rival.body[0].x + candidate.x,
+            y: rival.body[0].y + candidate.y
+        };
+
+        if (!isInsideBoard(next)) continue;
+
+        const eating = food && sameCell(next, food);
+        const ownBody = eating ? rival.body : rival.body.slice(0, -1);
+        if (ownBody.some(part => sameCell(part, next))) continue;
+
+        // Computer snakes avoid the player and each other.
+        if (playerSnake.some(part => sameCell(part, next))) continue;
+        if (otherRivals.some(other => other.body.some(part => sameCell(part, next)))) continue;
+
+        const distanceToFood = food
+            ? Math.abs(next.x - food.x) + Math.abs(next.y - food.y)
+            : 0;
+        const turnPenalty = candidate.name === rival.direction.name ? 0 : 0.35;
+        const randomVariation = Math.random() * 0.25;
+
+        validMoves.push({
+            direction: candidate,
+            distance: distanceToFood + turnPenalty + randomVariation
+        });
+    }
+
+    validMoves.sort((a, b) => a.distance - b.distance);
+    return validMoves.length ? validMoves[0].direction : null;
+}
+
+function moveComputerSnakes() {
+    for (let i = 0; i < computerSnakes.length; i++) {
+        const rival = computerSnakes[i];
+        const chosenDirection = chooseComputerDirection(rival, i);
+
+        if (!chosenDirection) continue;
+
+        rival.direction = chosenDirection;
+        const nextHead = {
+            x: rival.body[0].x + chosenDirection.x,
+            y: rival.body[0].y + chosenDirection.y
+        };
+        const eating = food && sameCell(nextHead, food);
+
+        rival.body.unshift(nextHead);
+        if (!eating) {
+            rival.body.pop();
+        } else {
+            food = spawnFood();
+        }
+    }
+}
+
+function triggerEvolution() {
+    state = "evolving";
+    evolutionTitle.textContent = `STAGE ${evolutionStage + 1} UNLOCKED`;
+    evolutionPanel.classList.remove("hidden");
+    pauseBtn.textContent = "EVOLVING";
+    updateHUD();
+}
+
+function chooseAbility(abilityName) {
+    if (state !== "evolving") return;
+
+    abilities[abilityName]++;
+    evolutionStage++;
+
+    // This first version has three visual stages and two ability choices.
+    nextEvolutionScore = evolutionStage >= 3 ? Infinity : 130;
+
+    evolutionPanel.classList.add("hidden");
+    state = "running";
+    pauseBtn.textContent = "PAUSE";
+    accumulator = 0;
+    lastTime = performance.now();
+    updateHUD();
+    draw();
+
+    if (animationId === null) {
+        animationId = requestAnimationFrame(gameLoop);
+    }
+}
+
+function gameTick() {
+    direction = nextDirection;
+
+    const nextHead = {
+        x: playerSnake[0].x + direction.x,
+        y: playerSnake[0].y + direction.y
+    };
+    const eating = food && sameCell(nextHead, food);
+
+    if (playerCollision(nextHead, Boolean(eating))) return;
+
+    const oldTail = { ...playerSnake[playerSnake.length - 1] };
+    playerSnake.unshift(nextHead);
+
+    if (!eating) {
+        playerSnake.pop();
+    } else {
+        score += 10 + abilities.energy * 5;
+
+        // The normal food growth is one segment. Growth Core adds one more.
+        for (let i = 0; i < abilities.growth; i++) {
+            playerSnake.push({ ...oldTail });
+        }
+
+        food = spawnFood();
+    }
+
+    moveComputerSnakes();
+
+    if (!food) food = spawnFood();
+
+    if (mode === "innovative" && score >= nextEvolutionScore) {
+        triggerEvolution();
+    }
+
+    updateHUD();
+}
+
+function gameOver(message) {
+    if (state === "over") return;
+
+    state = "over";
+    endMessage = message;
+    pauseBtn.textContent = "GAME OVER";
+
+    const storageKey = mode === "classic" ? "rrddSnakeClassicBest" : "rrddSnakeInnovativeBest";
+    if (score > best) {
+        best = score;
+        try {
+            localStorage.setItem(storageKey, String(best));
+        } catch (error) {}
+    }
+
+    updateHUD();
+}
+
+function roundedRect(x, y, width, height, radius) {
+    const r = Math.min(radius, width / 2, height / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + width, y, x + width, y + height, r);
+    ctx.arcTo(x + width, y + height, x, y + height, r);
+    ctx.arcTo(x, y + height, x, y, r);
+    ctx.arcTo(x, y, x + width, y, r);
+    ctx.closePath();
+}
+
+function drawBoard() {
+    const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+    gradient.addColorStop(0, "#07172c");
+    gradient.addColorStop(1, "#0b2137");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(40, 220, 255, 0.075)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= WIDTH; x += CELL) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, HEIGHT);
+        ctx.stroke();
+    }
+    for (let y = 0; y <= HEIGHT; y += CELL) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(WIDTH, y);
+        ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(40, 220, 255, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, WIDTH - 2, HEIGHT - 2);
+    ctx.restore();
+}
+
+function drawFood() {
+    if (!food) return;
+
+    const centerX = food.x * CELL + CELL / 2;
+    const centerY = food.y * CELL + CELL / 2;
+
+    ctx.save();
+    ctx.shadowColor = "#ff6688";
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = "#ff6688";
+    ctx.beginPath();
+    ctx.arc(centerX, centerY + 1, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#9ff5bd";
+    ctx.fillRect(centerX + 1, centerY - 9, 3, 5);
+    ctx.restore();
+}
+
+function drawSnake(body, color, isPlayer, label) {
+    if (!body.length) return;
+
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = isPlayer ? 14 : 9;
+
+    body.forEach((part, index) => {
+        const inset = index === 0 ? 1 : 2;
+        const x = part.x * CELL + inset;
+        const y = part.y * CELL + inset;
+        const size = CELL - inset * 2;
+
+        ctx.globalAlpha = index === 0 ? 1 : Math.max(0.62, 0.95 - index * 0.012);
+        ctx.fillStyle = color;
+        roundedRect(x, y, size, size, index === 0 ? 6 : 4);
+        ctx.fill();
+
+        if (index === 0) {
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = "#071322";
+            const eyeOffsetX = isPlayer ? 12 : 11;
+            const eyeOffsetY = 6;
+            if (isPlayer) {
+                ctx.fillRect(x + eyeOffsetX, y + eyeOffsetY, 3, 3);
+                ctx.fillRect(x + eyeOffsetX, y + size - eyeOffsetY - 3, 3, 3);
+            } else {
+                ctx.fillRect(x + eyeOffsetX, y + 6, 3, 3);
+                ctx.fillRect(x + eyeOffsetX, y + size - 9, 3, 3);
+            }
+        }
+    });
+
+    ctx.restore();
+}
+
+function drawOverlay(title, subtitle) {
+    ctx.save();
+    ctx.fillStyle = "rgba(3, 10, 22, 0.78)";
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.textAlign = "center";
+    ctx.shadowColor = "#28dcff";
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 31px Orbitron, sans-serif";
+    ctx.fillText(title, WIDTH / 2, HEIGHT / 2 - 12);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#b6d5e5";
+    ctx.font = "14px Inter, sans-serif";
+    ctx.fillText(subtitle, WIDTH / 2, HEIGHT / 2 + 20);
+    ctx.restore();
+}
+
+function draw() {
+    drawBoard();
+    drawFood();
+
+    for (const rival of computerSnakes) {
+        drawSnake(rival.body, rival.color, false, rival.name);
+    }
+
+    let playerColor = "#55e69a";
+    if (mode === "innovative") {
+        playerColor = STAGE_COLORS[Math.min(evolutionStage - 1, STAGE_COLORS.length - 1)];
+    }
+    drawSnake(playerSnake, playerColor, true, "PLAYER");
+
+    if (state === "paused") {
+        drawOverlay("PAUSED", "Press P or RESUME to continue");
+    } else if (state === "over") {
+        drawOverlay("GAME OVER", `${endMessage}  Final score: ${score}`);
+    }
+}
+
+function gameLoop(now) {
+    animationId = null;
+
+    if (state === "running") {
+        if (!lastTime) lastTime = now;
+        const elapsed = Math.min(now - lastTime, 250);
+        lastTime = now;
+        accumulator += elapsed;
+
+        let interval = getMoveInterval();
+        while (accumulator >= interval && state === "running") {
+            gameTick();
+            accumulator -= interval;
+            interval = getMoveInterval();
+        }
+    } else {
+        lastTime = now;
+        accumulator = 0;
+    }
+
+    draw();
+
+    if (state === "running" || state === "evolving") {
+        animationId = requestAnimationFrame(gameLoop);
+    }
+}
+
+function pauseGame() {
+    if (state === "running") {
+        state = "paused";
+        pauseBtn.textContent = "RESUME";
+        stopAnimation();
+        draw();
+    } else if (state === "paused") {
+        state = "running";
+        pauseBtn.textContent = "PAUSE";
+        lastTime = performance.now();
+        accumulator = 0;
+        if (animationId === null) animationId = requestAnimationFrame(gameLoop);
+    }
+}
+
+// Mode selection
+ document.getElementById("classicBtn").addEventListener("click", () => startGame("classic"));
+document.getElementById("innovativeBtn").addEventListener("click", () => startGame("innovative"));
+
+// Game controls
+document.getElementById("pauseBtn").addEventListener("click", pauseGame);
+document.getElementById("restartBtn").addEventListener("click", () => startGame(mode));
+document.getElementById("menuBtn").addEventListener("click", returnToMenu);
+
+// Evolution choices
+document.querySelectorAll("[data-ability]").forEach(button => {
+    button.addEventListener("click", () => chooseAbility(button.dataset.ability));
+});
+
+// Keyboard controls
+window.addEventListener("keydown", event => {
+    const keyDirections = {
+        ArrowUp: DIRECTIONS.up,
+        KeyW: DIRECTIONS.up,
+        ArrowDown: DIRECTIONS.down,
+        KeyS: DIRECTIONS.down,
+        ArrowLeft: DIRECTIONS.left,
+        KeyA: DIRECTIONS.left,
+        ArrowRight: DIRECTIONS.right,
+        KeyD: DIRECTIONS.right
+    };
+
+    if (keyDirections[event.code]) {
+        event.preventDefault();
+        setDirection(keyDirections[event.code]);
+    }
+
+    if (event.code === "KeyP") pauseGame();
+});
+
+// Touch controls
+ document.querySelectorAll(".touch-controls [data-direction]").forEach(button => {
+    button.addEventListener("pointerdown", event => {
+        event.preventDefault();
+        setDirection(DIRECTIONS[button.dataset.direction]);
+    });
+});
+</script>
+</body>
+</html>
