@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#07111f">
+<title>BLOCKBOUND | RRDDGames</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+:root{--bg:#070d19;--panel:#0d1b2e;--panel2:#10263b;--cyan:#28dcff;--cyan-soft:#83edff;--muted:#91a9c0;--line:#15516b;--pink:#ff648c;}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:#fff;font-family:Inter,system-ui,sans-serif}
+body{background:radial-gradient(ellipse at 50% 0%,#10243a 0%,#070d19 58%);}
+header{text-align:center;padding:18px 16px 15px;background:#050c18;border-bottom:1px solid #16435c;position:relative}
+.logo{display:inline-block;padding:10px 24px;border:1px solid var(--cyan);border-radius:8px;color:var(--cyan-soft);font:800 19px Orbitron,sans-serif;letter-spacing:2px;box-shadow:0 0 15px #087da8}
+.back{position:absolute;left:22px;top:27px;color:var(--muted);text-decoration:none;font-size:13px}
+main{width:min(1120px,95%);margin:28px auto 34px}
+.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 2px 17px;flex-wrap:wrap}
+h1{font:800 clamp(23px,4vw,32px) Orbitron,sans-serif;letter-spacing:1px;margin:0 0 6px}
+.subtitle{color:var(--muted);font-size:13px;margin:0;line-height:1.5}
+.version{font:600 10px Orbitron,sans-serif;letter-spacing:1px;color:var(--cyan);border:1px solid #17617b;padding:7px 10px;border-radius:6px;white-space:nowrap}
+.game-shell{background:linear-gradient(180deg,#0d1b2e,#091727);border:1px solid #16718e;border-radius:13px;padding:13px;box-shadow:0 0 25px #062b40}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 3px 12px}
+.stat-group{display:flex;gap:18px;flex-wrap:wrap}
+.stat{font:700 11px Orbitron,sans-serif;color:#9db7ca;letter-spacing:.5px}.stat strong{color:var(--cyan);font-size:13px;margin-left:5px}
+.hint{color:#7897ad;font-size:11px}
+.canvas-wrap{position:relative;border:1px solid #174d67;border-radius:8px;overflow:hidden;background:#091a2d;box-shadow:inset 0 0 24px #04101d}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:none;cursor:crosshair}
+.toast{position:absolute;left:50%;top:13px;transform:translateX(-50%);padding:8px 12px;border:1px solid #26718a;border-radius:6px;background:#071725eF;color:#bff6ff;font-size:12px;pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap;z-index:3}
+.toast.show{opacity:1}
+.hud-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 2px 3px}
+.hotbar{display:flex;gap:7px;flex-wrap:wrap}
+.slot{width:55px;height:58px;border:1px solid #254a60;border-radius:7px;background:#0a192a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;position:relative;padding:4px;transition:.15s}
+.slot:hover{border-color:#3d9db5;background:#10263b}.slot.selected{border:2px solid var(--cyan);box-shadow:0 0 12px #1abfe055;background:#103049}
+.slot .num{position:absolute;left:5px;top:3px;color:#7190a7;font:10px Orbitron}.slot .swatch{width:19px;height:19px;border:1px solid #ffffff35;image-rendering:pixelated}.slot .count{font:600 10px Inter;color:#c5d6e3}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button{font:600 11px Inter,sans-serif;letter-spacing:.2px;color:var(--cyan-soft);background:#102c43;border:1px solid #23809b;border-radius:7px;padding:10px 13px;cursor:pointer;transition:.15s}
+button:hover{background:#155273}button.active{background:#28dcff;color:#071322;border-color:#28dcff}button:focus-visible,.slot:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.instructions{margin-top:17px;padding:15px 17px;background:#0d1b2e;border:1px solid #123a52;border-radius:9px;color:var(--muted);font-size:12px;line-height:1.8}
+.instructions strong{color:#bcefff;font:700 11px Orbitron;letter-spacing:.7px}
+.instructions .desktop,.instructions .touch{display:inline}
+.touch-controls{display:none;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px;touch-action:none}
+.touch-controls button{min-height:48px;font-size:13px;user-select:none;-webkit-user-select:none;touch-action:none}
+footer{text-align:center;padding:22px;color:#58758d;font:10px Orbitron;letter-spacing:2px}
+@media(max-width:650px){.back{position:static;display:block;margin-bottom:10px}.intro{align-items:flex-start}.game-shell{padding:8px}.stat-group{gap:10px}.stat{font-size:9px}.slot{width:46px;height:52px}.touch-controls{display:grid}.instructions .desktop{display:none}.instructions .touch{display:inline}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="../../index.html">← All games</a>
+  <div class="logo">RRDDGames</div>
+</header>
+<main>
+  <section class="intro">
+    <div><h1>BLOCKBOUND</h1><p class="subtitle">Dig deep. Build anything. Explore your own block world.</p></div>
+    <div class="version">SANDBOX PROTOTYPE · V1.0</div>
+  </section>
+
+  <section class="game-shell">
+    <div class="hud">
+      <div class="stat-group">
+        <div class="stat">MODE<strong>CREATIVE SURVIVAL</strong></div>
+        <div class="stat">POSITION<strong id="position">0, 0</strong></div>
+        <div class="stat">BLOCKS MINED<strong id="mined">0</strong></div>
+      </div>
+      <div class="hint" id="statusHint">Explore the world</div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="world" width="960" height="540" aria-label="Blockbound side-view sandbox game"></canvas>
+      <div class="toast" id="toast"></div>
+    </div>
+    <div class="hud-row">
+      <div class="hotbar" id="hotbar" aria-label="Hotbar"></div>
+      <div class="actions">
+        <button id="modeBtn" class="active">MODE: MINE</button>
+        <button id="newWorldBtn">NEW WORLD</button>
+      </div>
+    </div>
+    <div class="touch-controls" aria-label="Touch movement controls">
+      <button id="leftBtn">◀ LEFT</button>
+      <button id="jumpBtn">▲ JUMP</button>
+      <button id="rightBtn">RIGHT ▶</button>
+    </div>
+  </section>
+
+  <section class="instructions">
+    <strong>HOW TO PLAY</strong><br>
+    <span class="desktop"><b>A / D</b> or <b>← / →</b> Move · <b>SPACE / W / ↑</b> Jump · <b>Left click</b> mine · <b>Right click</b> place selected block · <b>1–8</b> select hotbar item · <b>M</b> switch mine/place mode.</span>
+    <span class="touch">Use the movement buttons to walk and jump. Tap the world to mine or place blocks; use MODE to switch actions.</span>
+    <br>Tip: You can only interact with blocks close to your character. Start by collecting dirt, stone and wood, then build your own shelter!
+  </section>
+</main>
+<footer>RRDDGAMES · PLAY BEYOND THE ORDINARY</footer>
+<script>
+(() => {
+'use strict';
+const canvas = document.getElementById('world');
+const ctx = canvas.getContext('2d');
+const TILE = 24, WORLD_W = 220, WORLD_H = 72;
+const W = canvas.width, H = canvas.height;
+const positionText = document.getElementById('position');
+const minedText = document.getElementById('mined');
+const hintText = document.getElementById('statusHint');
+const toast = document.getElementById('toast');
+const modeBtn = document.getElementById('modeBtn');
+const hotbarEl = document.getElementById('hotbar');
+const newWorldBtn = document.getElementById('newWorldBtn');
+
+const BLOCKS = {
+  air:     {name:'Air', solid:false, color:'transparent', hardness:0},
+  grass:   {name:'Grass', solid:true, color:'#45b85e', hardness:0.35, drop:'dirt'},
+  dirt:    {name:'Dirt', solid:true, color:'#91603f', hardness:0.32},
+  stone:   {name:'Stone', solid:true, color:'#788b9b', hardness:0.85},
+  coal:    {name:'Coal Ore', solid:true, color:'#536474', hardness:1.05},
+  copper:  {name:'Copper Ore', solid:true, color:'#bd7549', hardness:1.15},
+  iron:    {name:'Iron Ore', solid:true, color:'#c5bdad', hardness:1.3},
+  wood:    {name:'Wood', solid:true, color:'#a66b3e', hardness:0.45},
+  leaves:  {name:'Leaves', solid:true, color:'#318c58', hardness:0.2}
+};
+const HOTBAR = ['dirt','stone','wood','leaves','coal','copper','iron'];
+const SWATCHES = {dirt:'#91603f',stone:'#788b9b',wood:'#a66b3e',leaves:'#318c58',coal:'#536474',copper:'#bd7549',iron:'#c5bdad'};
+let world = [];
+let surface = [];
+let inventory = {dirt:12,stone:8,wood:10,leaves:0,coal:0,copper:0,iron:0};
+let selected = 0;
+let actionMode = 'mine';
+let minedCount = 0;
+let cameraX = 0, cameraY = 0;
+let pointer = {x:-1,y:-1,down:false,button:0};
+let miningTarget = null, miningProgress = 0;
+let lastTime = 0, toastTimer = 0;
+const keys = new Set();
+const touch = {left:false,right:false};
+let seed = 1;
+
+const player = {x:8*TILE,y:0,w:17,h:38,vx:0,vy:0,onGround:false,facing:1,walkTime:0};
+const physics = {gravity:0.48,maxFall:11,moveSpeed:2.6,jump:-9.2};
+
+function rand(){ seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+function blockAt(x,y){ if(x<0||x>=WORLD_W||y<0||y>=WORLD_H) return 'air'; return world[y][x]; }
+function setBlock(x,y,id){ if(x>=0&&x<WORLD_W&&y>=0&&y<WORLD_H) world[y][x]=id; }
+function isSolid(id){ return !!BLOCKS[id]?.solid; }
+function showToast(message){ toast.textContent=message; toast.classList.add('show'); toastTimer=1.8; }
+
+function generateWorld(){
+  seed = (Date.now() ^ Math.floor(Math.random()*0xffffffff)) >>> 0;
+  world = Array.from({length:WORLD_H},()=>Array(WORLD_W).fill('air'));
+  surface = [];
+  let height = 27;
+  for(let x=0;x<WORLD_W;x++){
+    height += (rand()-.5)*1.35;
+    height = Math.max(21,Math.min(34,height));
+    const wave = Math.sin(x*.075)*1.8 + Math.sin(x*.021)*2.1;
+    const top = Math.max(19,Math.min(37,Math.round(height+wave)));
+    surface[x]=top;
+    for(let y=top;y<WORLD_H;y++){
+      let id = y===top ? 'grass' : y<top+4 ? 'dirt' : 'stone';
+      if(y>top+7 && rand()<.035) id='coal';
+      if(y>top+12 && rand()<.017) id='copper';
+      if(y>top+18 && rand()<.009) id='iron';
+      world[y][x]=id;
+    }
+  }
+  // Carve small underground pockets and tunnels, avoiding the starting area.
+  for(let i=0;i<95;i++){
+    const cx=15+Math.floor(rand()*(WORLD_W-25));
+    const cy=34+Math.floor(rand()*30);
+    const rx=2+Math.floor(rand()*5), ry=1+Math.floor(rand()*3);
+    for(let y=cy-ry;y<=cy+ry;y++) for(let x=cx-rx;x<=cx+rx;x++){
+      const nx=(x-cx)/rx, ny=(y-cy)/ry;
+      if(nx*nx+ny*ny<1 && y>surface[x]+5 && y<WORLD_H-2) world[y][x]='air';
+    }
+  }
+  // Trees on selected surface tiles.
+  for(let x=13;x<WORLD_W-5;x++){
+    if(rand()<.075 && Math.abs(surface[x]-surface[x-1])<=1){
+      const base=surface[x];
+      const trunk=3+Math.floor(rand()*3);
+      for(let y=1;y<=trunk;y++) setBlock(x,base-y,'wood');
+      const crownY=base-trunk;
+      for(let yy=crownY-2;yy<=crownY+1;yy++) for(let xx=x-2;xx<=x+2;xx++){
+        const dx=xx-x,dy=yy-(crownY-0.5);
+        if(Math.abs(dx)+Math.abs(dy)<4.2 && blockAt(xx,yy)==='air') setBlock(xx,yy,'leaves');
+      }
+    }
+  }
+  // Flatten a small spawn clearing and place the player above it.
+  const spawnX=8;
+  const spawnY=surface[spawnX];
+  for(let x=spawnX-2;x<=spawnX+2;x++){
+    for(let y=spawnY-7;y<spawnY;y++) setBlock(x,y,'air');
+    surface[x]=spawnY;
+    setBlock(x,spawnY,'grass');
+    for(let d=1;d<=3;d++) setBlock(x,spawnY+d,'dirt');
+  }
+  player.x=spawnX*TILE+3;
+  player.y=spawnY*TILE-player.h;
+  player.vx=0;player.vy=0;player.onGround=false;player.facing=1;player.walkTime=0;
+  cameraX=0;cameraY=0;
+  inventory={dirt:12,stone:8,wood:10,leaves:0,coal:0,copper:0,iron:0};
+  selected=0;actionMode='mine';minedCount=0;miningTarget=null;miningProgress=0;
+  pointer.down=false;
+  updateHotbar();updateHUD();updateModeButton();
+  showToast('A new world has been generated!');
+}
+
+function updateHotbar(){
+  hotbarEl.innerHTML='';
+  HOTBAR.forEach((id,i)=>{
+    const button=document.createElement('button');
+    button.className='slot'+(i===selected?' selected':'');
+    button.type='button';button.setAttribute('aria-label',`${i+1}: ${BLOCKS[id].name}, ${inventory[id]} available`);
+    button.innerHTML=`<span class="num">${i+1}</span><span class="swatch" style="background:${SWATCHES[id]}"></span><span class="count">${inventory[id]}</span>`;
+    button.addEventListener('click',()=>{selected=i;updateHotbar();});
+    hotbarEl.appendChild(button);
+  });
+}
+function updateHUD(){
+  positionText.textContent=`${Math.floor(player.x/TILE)}, ${Math.floor(player.y/TILE)}`;
+  minedText.textContent=minedCount;
+}
+function updateModeButton(){
+  modeBtn.textContent=`MODE: ${actionMode.toUpperCase()}`;
+  modeBtn.classList.toggle('active',actionMode==='mine');
+}
+modeBtn.addEventListener('click',()=>{actionMode=actionMode==='mine'?'place':'mine';pointer.down=false;updateModeButton();showToast(actionMode==='mine'?'Mining mode':'Placement mode');});
+newWorldBtn.addEventListener('click',()=>{if(confirm('Generate a new world? Your current world and inventory will be replaced.')) generateWorld();});
+
+function rectCollides(x,y,w,h){
+  const left=Math.floor(x/TILE),right=Math.floor((x+w-1)/TILE);
+  const top=Math.floor(y/TILE),bottom=Math.floor((y+h-1)/TILE);
+  for(let ty=top;ty<=bottom;ty++) for(let tx=left;tx<=right;tx++){
+    if(ty>=WORLD_H) return true;
+    if(tx<0||tx>=WORLD_W) return true;
+    if(isSolid(blockAt(tx,ty))) return true;
+  }
+  return false;
+}
+function movePlayer(dt){
+  const left=keys.has('ArrowLeft')||keys.has('KeyA')||touch.left;
+  const right=keys.has('ArrowRight')||keys.has('KeyD')||touch.right;
+  const axis=(right?1:0)-(left?1:0);
+  const frame=dt/16.67;
+  player.vx=axis*physics.moveSpeed;
+  if(axis!==0){player.facing=axis;player.walkTime+=dt;}
+  player.x+=player.vx*frame;
+  if(rectCollides(player.x,player.y,player.w,player.h)){
+    if(player.vx>0){const tx=Math.floor((player.x+player.w)/TILE);player.x=tx*TILE-player.w-.01;}
+    else if(player.vx<0){const tx=Math.floor(player.x/TILE);player.x=(tx+1)*TILE+.01;}
+    player.vx=0;
+  }
+  player.vy=Math.min(physics.maxFall,player.vy+physics.gravity*(dt/16.67));
+  player.y+=player.vy*(dt/16.67);
+  player.onGround=false;
+  if(rectCollides(player.x,player.y,player.w,player.h)){
+    if(player.vy>0){const ty=Math.floor((player.y+player.h)/TILE);player.y=ty*TILE-player.h-.01;player.onGround=true;}
+    else if(player.vy<0){const ty=Math.floor(player.y/TILE);player.y=(ty+1)*TILE+.01;}
+    player.vy=0;
+  }
+  if(player.y>WORLD_H*TILE){player.y=surface[Math.floor(player.x/TILE)]*TILE-player.h;player.vy=0;}
+}
+function jump(){if(player.onGround){player.vy=physics.jump;player.onGround=false;}}
+
+function screenToTile(clientX,clientY){
+  const r=canvas.getBoundingClientRect();
+  const sx=(clientX-r.left)*(W/r.width), sy=(clientY-r.top)*(H/r.height);
+  return {x:Math.floor((sx+cameraX)/TILE),y:Math.floor((sy+cameraY)/TILE)};
+}
+function inReach(tx,ty){
+  const px=(player.x+player.w/2)/TILE,py=(player.y+player.h/2)/TILE;
+  return Math.hypot(tx+.5-px,ty+.5-py)<=5.2;
+}
+function playerOverlapsTile(tx,ty){
+  const x=tx*TILE,y=ty*TILE;
+  return player.x<x+TILE&&player.x+player.w>x&&player.y<y+TILE&&player.y+player.h>y;
+}
+function interactAt(tx,ty,button){
+  if(tx<0||tx>=WORLD_W||ty<0||ty>=WORLD_H) return;
+  if(!inReach(tx,ty)){hintText.textContent='Too far away';return;}
+  const mode=(button===2?'place':actionMode);
+  if(mode==='mine'){
+    if(blockAt(tx,ty)==='air') return;
+    const id=blockAt(tx,ty), meta=BLOCKS[id];
+    if(!miningTarget||miningTarget.x!==tx||miningTarget.y!==ty){miningTarget={x:tx,y:ty};miningProgress=0;}
+    pointer.down=true;
+    hintText.textContent=`Mining ${meta.name}…`;
+  }else{
+    const id=HOTBAR[selected];
+    if(inventory[id]<=0){showToast(`No ${BLOCKS[id].name.toLowerCase()} left!`);return;}
+    if(blockAt(tx,ty)!=='air'||playerOverlapsTile(tx,ty)) return;
+    // Prevent floating placement: at least one adjacent tile must be solid.
+    const supported=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>isSolid(blockAt(tx+dx,ty+dy)));
+    if(!supported){showToast('Place next to an existing block');return;}
+    setBlock(tx,ty,id);inventory[id]--;updateHotbar();
+    showToast(`${BLOCKS[id].name} placed`);hintText.textContent='Block placed';
+  }
+}
+function finishMining(){
+  if(!miningTarget)return;
+  const {x,y}=miningTarget;const id=blockAt(x,y);
+  if(id!=='air'){
+    const drop=BLOCKS[id].drop||id;
+    if(drop in inventory){inventory[drop]++;updateHotbar();}
+    setBlock(x,y,'air');minedCount++;updateHUD();
+    showToast(`${BLOCKS[id].name} mined`);
+  }
+  miningTarget=null;miningProgress=0;hintText.textContent='Explore the world';
+}
+canvas.addEventListener('pointerdown',e=>{
+  e.preventDefault();canvas.setPointerCapture?.(e.pointerId);
+  pointer.x=e.clientX;pointer.y=e.clientY;
+  const tile=screenToTile(e.clientX,e.clientY);
+  if(e.pointerType==='touch'){
+    interactAt(tile.x,tile.y,actionMode==='place'?2:0);
+    if(actionMode==='mine'&&blockAt(tile.x,tile.y)!=='air'&&miningTarget){
+      // A tap mines the selected block on touchscreens; desktop uses press-and-hold.
+      finishMining();
+      pointer.down=false;
+    }
+  }else{
+    pointer.button=e.button;
+    if(e.button===0&&actionMode==='mine') interactAt(tile.x,tile.y,0);
+    else if(e.button===2) interactAt(tile.x,tile.y,2);
+    else if(e.button===0&&actionMode==='place') interactAt(tile.x,tile.y,2);
+  }
+});
+canvas.addEventListener('pointermove',e=>{pointer.x=e.clientX;pointer.y=e.clientY;});
+canvas.addEventListener('pointerup',()=>{pointer.down=false;if(actionMode==='mine'){miningTarget=null;miningProgress=0;}});
+canvas.addEventListener('pointercancel',()=>{pointer.down=false;miningTarget=null;miningProgress=0;});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+
+window.addEventListener('keydown',e=>{
+  if(['ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code))e.preventDefault();
+  keys.add(e.code);
+  if(['Space','ArrowUp','KeyW'].includes(e.code)&&!e.repeat)jump();
+  if(e.code==='KeyM'&&!e.repeat){actionMode=actionMode==='mine'?'place':'mine';updateModeButton();showToast(`${actionMode==='mine'?'Mining':'Placement'} mode`);}
+  const n=Number(e.key);if(n>=1&&n<=HOTBAR.length){selected=n-1;updateHotbar();}
+});
+window.addEventListener('keyup',e=>keys.delete(e.code));
+window.addEventListener('blur',()=>{keys.clear();touch.left=false;touch.right=false;pointer.down=false;miningTarget=null;miningProgress=0;});
+function bindHold(id,prop){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();touch[prop]=true;el.setPointerCapture?.(e.pointerId);});['pointerup','pointercancel','lostpointercapture'].forEach(type=>el.addEventListener(type,()=>touch[prop]=false));}
+bindHold('leftBtn','left');bindHold('rightBtn','right');
+document.getElementById('jumpBtn').addEventListener('pointerdown',e=>{e.preventDefault();jump();});
+
+function drawBlock(id,x,y,tx,ty){
+  if(id==='air')return;
+  const px=Math.floor(x),py=Math.floor(y);
+  const meta=BLOCKS[id];
+  ctx.fillStyle=meta.color;ctx.fillRect(px,py,TILE,TILE);
+  // Pixel texture and readable block edges.
+  if(id==='grass'){
+    ctx.fillStyle='#64d978';ctx.fillRect(px,py,TILE,5);
+    ctx.fillStyle='#358d4c';ctx.fillRect(px,py+5,TILE,2);
+    ctx.fillStyle='#a0714c';ctx.fillRect(px,py+7,TILE,TILE-7);
+  }else if(id==='dirt'){
+    ctx.fillStyle='#b47a50';ctx.fillRect(px+4,py+6,4,3);ctx.fillRect(px+15,py+15,3,3);ctx.fillStyle='#6f482f';ctx.fillRect(px+8,py+18,5,2);
+  }else if(id==='stone'){
+    ctx.fillStyle='#a8b6c2';ctx.fillRect(px+4,py+5,5,2);ctx.fillRect(px+15,py+14,4,3);ctx.fillStyle='#536777';ctx.fillRect(px+2,py+18,5,2);
+  }else if(id==='coal'||id==='copper'||id==='iron'){
+    ctx.fillStyle=id==='coal'?'#263342':id==='copper'?'#e0a071':'#eee3d1';
+    ctx.fillRect(px+4,py+5,6,5);ctx.fillRect(px+14,py+14,6,5);ctx.fillRect(px+15,py+4,3,3);
+  }else if(id==='wood'){
+    ctx.fillStyle='#d39859';ctx.fillRect(px+5,py,3,TILE);ctx.fillRect(px+16,py,2,TILE);ctx.fillStyle='#70462d';ctx.fillRect(px+1,py+5,TILE-2,2);
+  }else if(id==='leaves'){
+    ctx.fillStyle='#65bb6b';ctx.fillRect(px+3,py+4,5,5);ctx.fillRect(px+14,py+12,6,5);ctx.fillStyle='#216941';ctx.fillRect(px+8,py+17,4,3);
+  }
+  ctx.strokeStyle='#07152255';ctx.lineWidth=1;ctx.strokeRect(px+.5,py+.5,TILE-1,TILE-1);
+  ctx.fillStyle='#ffffff12';ctx.fillRect(px+1,py+1,TILE-2,1);
+  if(miningTarget&&miningTarget.x===tx&&miningTarget.y===ty){
+    const pct=Math.min(1,miningProgress/(meta.hardness||1));
+    ctx.strokeStyle=`rgba(220,248,255,${.45+pct*.5})`;ctx.lineWidth=1.5;ctx.strokeRect(px+2,py+2,TILE-4,TILE-4);
+    if(pct>0){ctx.fillStyle='#b9f5ff99';ctx.fillRect(px,py+TILE-3,TILE*pct,3);}
+    if(pct>.35){ctx.strokeStyle='#102235';ctx.beginPath();ctx.moveTo(px+7,py+7);ctx.lineTo(px+12,py+12);ctx.lineTo(px+9,py+18);ctx.moveTo(px+17,py+4);ctx.lineTo(px+13,py+10);ctx.stroke();}
+  }
+}
+function drawSky(){
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#07172c');g.addColorStop(.65,'#17415a');g.addColorStop(1,'#31556b');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // Stars / distant digital skyline.
+  for(let i=0;i<70;i++){const sx=((i*173+37-cameraX*.12)%(W+30)+W+30)%(W+30),sy=(i*79+21)%250;ctx.fillStyle=i%4===0?'#8fefff':'#d1f5ff';ctx.globalAlpha=.22+(i%3)*.12;ctx.fillRect(sx,sy,2,2);}ctx.globalAlpha=1;
+  ctx.fillStyle='#15334b';for(let i=0;i<18;i++){const bx=((i*91-cameraX*.2)%(W+100)+W+100)%(W+100)-40;const bh=35+(i*37)%75;ctx.fillRect(bx,H*.67-bh,35,bh);ctx.fillStyle='#2b6176';for(let wy=H*.67-bh+9;wy<H*.67-6;wy+=13)ctx.fillRect(bx+8,wy,4,4);ctx.fillStyle='#15334b';}
+}
+function drawWorld(){
+  const startX=Math.max(0,Math.floor(cameraX/TILE)-1),endX=Math.min(WORLD_W,Math.ceil((cameraX+W)/TILE)+1);
+  const startY=Math.max(0,Math.floor(cameraY/TILE)-1),endY=Math.min(WORLD_H,Math.ceil((cameraY+H)/TILE)+1);
+  for(let y=startY;y<endY;y++)for(let x=startX;x<endX;x++){
+    const id=world[y][x];if(id!=='air')drawBlock(id,x*TILE-cameraX,y*TILE-cameraY,x,y);
+  }
+  // Subtle world grid in the open sky only.
+  ctx.strokeStyle='#6fcde70b';ctx.lineWidth=1;
+  const gx=-(cameraX%TILE),gy=-(cameraY%TILE);
+  for(let x=gx;x<W;x+=TILE){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=gy;y<H;y+=TILE){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+}
+function drawPlayer(){
+  const x=Math.round(player.x-cameraX),y=Math.round(player.y-cameraY);
+  ctx.save();
+  // Shadow
+  ctx.fillStyle='#06111b88';ctx.beginPath();ctx.ellipse(x+player.w/2,y+player.h+2,11,3,0,0,Math.PI*2);ctx.fill();
+  // Legs animate while walking.
+  const moving=Math.abs(player.vx)>.1;const swing=moving?Math.sin(player.walkTime*.018)*3:0;
+  ctx.fillStyle='#1b9fbd';ctx.fillRect(x+3,y+27,5,10+swing);ctx.fillRect(x+10,y+27,5,10-swing);
+  // Body and head
+  ctx.fillStyle='#20b8d2';ctx.fillRect(x+1,y+13,15,16);ctx.fillStyle='#49e4f2';ctx.fillRect(x+2,y+2,14,14);
+  ctx.fillStyle='#092239';const eyeX=player.facing>0?x+11:x+4;ctx.fillRect(eyeX,y+7,2,3);
+  ctx.fillStyle='#147b9c';ctx.fillRect(x,y+18,3,8);
+  ctx.restore();
+}
+function drawTarget(){
+  if(pointer.x<0||pointer.y<0)return;
+  const t=screenToTile(pointer.x,pointer.y);if(t.x<0||t.x>=WORLD_W||t.y<0||t.y>=WORLD_H)return;
+  const sx=t.x*TILE-cameraX,sy=t.y*TILE-cameraY;
+  if(sx<-TILE||sy<-TILE||sx>W||sy>H)return;
+  ctx.strokeStyle=inReach(t.x,t.y)?(actionMode==='mine'?'#b9f5ff':'#8dffbd'):'#ff8a9e';ctx.lineWidth=2;ctx.strokeRect(Math.round(sx)+1,Math.round(sy)+1,TILE-2,TILE-2);
+}
+function render(){
+  drawSky();drawWorld();drawPlayer();drawTarget();
+  // Small control legend in canvas, unobtrusive.
+  ctx.fillStyle='#061421aa';ctx.fillRect(12,H-32,214,20);ctx.fillStyle='#b4d1df';ctx.font='10px Inter';ctx.fillText('BLOCKBOUND  //  BUILD YOUR WORLD',20,H-18);
+}
+function update(dt){
+  movePlayer(dt);
+  const targetX=Math.max(0,Math.min(WORLD_W*TILE-W,player.x+player.w/2-W/2));
+  cameraX+=(targetX-cameraX)*Math.min(1,.12*(dt/16.67));
+  const targetY=Math.max(0,Math.min(WORLD_H*TILE-H,player.y+player.h/2-H*.52));
+  cameraY+=(targetY-cameraY)*Math.min(1,.10*(dt/16.67));
+  if(pointer.down&&actionMode==='mine'&&miningTarget){
+    const id=blockAt(miningTarget.x,miningTarget.y);
+    if(id!=='air'&&inReach(miningTarget.x,miningTarget.y)){
+      miningProgress+=(dt/1000)*(1/(BLOCKS[id].hardness||.5));
+      if(miningProgress>=1)finishMining();
+    }else{miningTarget=null;miningProgress=0;pointer.down=false;}
+  }
+  if(toastTimer>0){toastTimer-=dt/1000;if(toastTimer<=0)toast.classList.remove('show');}
+  updateHUD();
+}
+function loop(now){const dt=Math.min(40,now-lastTime||16.67);lastTime=now;update(dt);render();requestAnimationFrame(loop);}
+
+generateWorld();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
