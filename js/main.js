@@ -3,7 +3,7 @@ const games = [
   { name: "Snake Evolution", category: "Arcade", icon: "🐍", a: "#126b65", b: "#10243b", glow: "rgba(66,255,190,.3)", path: "games/snake-evolution/snake-evolution.html" },
   { name: "Brick Breaker", category: "Arcade", icon: "🧱", a: "#754b9a", b: "#14213d", glow: "rgba(197,111,255,.3)", path: "games/brick-breaker/brick-breaker.html" },
   { name: "Number Merge", category: "Puzzle", icon: "🔢", a: "#236a9c", b: "#16203c", glow: "rgba(75,191,255,.35)", path: "games/number-merge/number-merge.html" },
-  { name: "Blockbound", category: "Adventure", icon: "🪓", a: "#555b75", b: "#101c32", glow: "rgba(190,202,255,.25)", path: "#" },
+  { name: "Blockbound", category: "Adventure", icon: "🪓", a: "#555b75", b: "#101c32", glow: "rgba(190,202,255,.25)", path: "games/blockbound/blockbound.html" },
   { name: "Warehouse Master", category: "Puzzle", icon: "📦", a: "#8a653d", b: "#1a243b", glow: "rgba(255,190,100,.28)", path: "#" },
   { name: "Mini Racer", category: "Sports", icon: "🏎️", a: "#a13d51", b: "#18213b", glow: "rgba(255,91,123,.3)", path: "#" },
   { name: "Street Basketball", category: "Sports", icon: "🏀", a: "#9b5a26", b: "#1b2338", glow: "rgba(255,170,75,.3)", path: "#" },
