@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#070d19">
+<title>Number Merge | RRDDGames</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --bg: #070d19;
+    --panel: #0d1b2e;
+    --panel-light: #10243a;
+    --cyan: #28dcff;
+    --cyan-soft: #83edff;
+    --muted: #91a9c0;
+    --line: #164b65;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    color: #fff;
+    background:
+        radial-gradient(circle at 50% -20%, rgba(10, 117, 156, .22), transparent 42%),
+        var(--bg);
+    font-family: Inter, sans-serif;
+}
+
+header {
+    position: relative;
+    text-align: center;
+    padding: 20px 18px;
+    background: rgba(5, 12, 24, .94);
+    border-bottom: 1px solid #16435c;
+}
+
+.logo {
+    display: inline-block;
+    padding: 11px 25px;
+    border: 1px solid var(--cyan);
+    border-radius: 8px;
+    color: var(--cyan-soft);
+    font: 800 20px Orbitron, sans-serif;
+    letter-spacing: 2px;
+    box-shadow: 0 0 15px rgba(8, 125, 168, .45);
+}
+
+.back {
+    position: absolute;
+    left: 24px;
+    top: 31px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+}
+.back:hover { color: var(--cyan-soft); }
+
+main {
+    width: min(1050px, 94%);
+    margin: 34px auto 48px;
+}
+
+.page-heading { margin-bottom: 22px; }
+h1 {
+    margin: 0 0 8px;
+    font: 800 clamp(25px, 4vw, 34px) Orbitron, sans-serif;
+    letter-spacing: 1px;
+}
+.subtitle {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.mode-picker {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 22px 0 16px;
+}
+
+.mode-card {
+    position: relative;
+    min-height: 88px;
+    padding: 16px 18px;
+    text-align: left;
+    color: #dceefa;
+    background: linear-gradient(135deg, #10253b, #0b192b);
+    border: 1px solid #1b4861;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color .18s, transform .18s, box-shadow .18s, background .18s;
+}
+.mode-card:hover { transform: translateY(-2px); border-color: #2b9dbb; }
+.mode-card.active {
+    border-color: var(--cyan);
+    background: linear-gradient(135deg, rgba(18, 73, 98, .82), #0b1d31);
+    box-shadow: 0 0 18px rgba(40, 220, 255, .13), inset 0 0 18px rgba(40, 220, 255, .04);
+}
+.mode-card strong {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--cyan-soft);
+    font: 700 14px Orbitron, sans-serif;
+    letter-spacing: .4px;
+}
+.mode-card span { display: block; color: #9bb2c6; font-size: 11px; line-height: 1.5; }
+.mode-card .mode-index {
+    position: absolute;
+    right: 14px;
+    top: 13px;
+    color: #47748d;
+    font: 700 11px Orbitron, sans-serif;
+}
+
+.game-shell {
+    padding: 16px;
+    background: linear-gradient(145deg, rgba(15, 33, 54, .98), rgba(8, 22, 39, .98));
+    border: 1px solid #16718e;
+    border-radius: 13px;
+    box-shadow: 0 0 28px rgba(6, 43, 64, .55);
+}
+
+.scorebar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+}
+.scorebox {
+    padding: 10px 12px;
+    border: 1px solid rgba(40, 220, 255, .14);
+    border-radius: 8px;
+    background: rgba(4, 16, 30, .66);
+}
+.scorebox small {
+    display: block;
+    margin-bottom: 5px;
+    color: #7895aa;
+    font: 700 9px Orbitron, sans-serif;
+    letter-spacing: 1px;
+}
+.scorebox strong {
+    color: var(--cyan);
+    font: 700 19px Orbitron, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+
+.play-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 230px;
+    gap: 16px;
+    align-items: stretch;
+}
+
+.board-wrap {
+    position: relative;
+    min-width: 0;
+    padding: clamp(8px, 2vw, 14px);
+    border: 1px solid rgba(40, 220, 255, .18);
+    border-radius: 10px;
+    background:
+        linear-gradient(rgba(40, 220, 255, .025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(40, 220, 255, .025) 1px, transparent 1px),
+        #071629;
+    background-size: 22px 22px;
+}
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(5px, 1.2vw, 9px);
+    width: 100%;
+    max-width: 590px;
+    margin: 0 auto;
+    touch-action: none;
+    user-select: none;
+}
+
+.tile {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1;
+    min-width: 0;
+    padding: 0;
+    border: 1px solid rgba(80, 143, 171, .19);
+    border-radius: clamp(5px, 1.1vw, 9px);
+    color: #eafaff;
+    background: rgba(14, 34, 55, .85);
+    font: 800 clamp(15px, 3.2vw, 27px) Orbitron, sans-serif;
+    font-variant-numeric: tabular-nums;
+    cursor: default;
+    transition: transform .12s, border-color .12s, background .12s, box-shadow .12s;
+    overflow: hidden;
+    will-change: transform;
+}
+.tile.empty { background: rgba(11, 27, 45, .64); border-color: rgba(76, 123, 151, .12); }
+.tile.filled { cursor: pointer; }
+.tile.filled:hover { transform: translateY(-1px); border-color: rgba(131, 237, 255, .55); }
+.tile.selected {
+    transform: scale(.94);
+    border: 2px solid #fff;
+    box-shadow: 0 0 15px currentColor, inset 0 0 12px rgba(255,255,255,.12);
+    z-index: 2;
+}
+.tile .chain-order {
+    position: absolute;
+    top: 3px;
+    right: 5px;
+    color: #fff;
+    font: 700 9px Inter, sans-serif;
+    text-shadow: 0 1px 4px #000;
+}
+
+/* Clear movement feedback when tiles slide and merge. */
+.tile.moving {
+    z-index: 3;
+    pointer-events: none;
+}
+.tile.spawned {
+    animation: tile-spawn .34s cubic-bezier(.2,.85,.25,1.2) both;
+}
+@keyframes tile-spawn {
+    0% { opacity: 0; transform: scale(.35); filter: brightness(1.8); }
+    70% { opacity: 1; transform: scale(1.1); }
+    100% { opacity: 1; transform: scale(1); filter: brightness(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tile.spawned { animation-duration: .01ms !important; }
+}
+
+/* Number tiles */
+.tile.v2 { color: #d5ffff; background: linear-gradient(145deg, #12566a, #0d344b); border-color: #2edcf0; box-shadow: inset 0 0 13px rgba(40,220,255,.12); }
+.tile.v4 { color: #dceeff; background: linear-gradient(145deg, #205b88, #143958); border-color: #5cbaff; box-shadow: inset 0 0 13px rgba(92,186,255,.12); }
+.tile.v8 { color: #f0e5ff; background: linear-gradient(145deg, #633c91, #36204f); border-color: #b98aff; box-shadow: inset 0 0 13px rgba(185,138,255,.13); }
+.tile.v16 { color: #ffe7f2; background: linear-gradient(145deg, #913c70, #502448); border-color: #ff83c3; }
+.tile.v32 { color: #fff0dc; background: linear-gradient(145deg, #a65a2d, #60351f); border-color: #ffb45e; }
+.tile.v64 { color: #fff4d4; background: linear-gradient(145deg, #967022, #554117); border-color: #f8d66d; }
+.tile.v128 { color: #e3ffe9; background: linear-gradient(145deg, #287a59, #174532); border-color: #65e6a8; }
+.tile.v256 { color: #e0faff; background: linear-gradient(145deg, #277b83, #17484e); border-color: #59f0ed; }
+.tile.v512 { color: #f4eaff; background: linear-gradient(145deg, #604a9e, #35275d); border-color: #c7a2ff; }
+.tile.v1024, .tile.v2048, .tile.vhigh { color: #fff; background: linear-gradient(145deg, #9a397e, #4d205f); border-color: #ff9be5; box-shadow: 0 0 15px rgba(255,111,213,.16), inset 0 0 12px rgba(255,155,229,.16); }
+.tile.v1024, .tile.v2048, .tile.vhigh { font-size: clamp(12px, 2.5vw, 21px); }
+
+.side-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+.side-card {
+    padding: 14px;
+    border: 1px solid rgba(40, 220, 255, .16);
+    border-radius: 9px;
+    background: rgba(5, 17, 31, .66);
+}
+.side-card h2 {
+    margin: 0 0 9px;
+    color: var(--cyan-soft);
+    font: 700 11px Orbitron, sans-serif;
+    letter-spacing: 1px;
+}
+.side-card p {
+    margin: 0;
+    color: #9bb2c6;
+    font-size: 11px;
+    line-height: 1.7;
+}
+.status-line {
+    min-height: 43px;
+    padding: 10px 12px;
+    border-left: 2px solid var(--cyan);
+    border-radius: 4px;
+    color: #b8d7e8;
+    background: rgba(40, 220, 255, .06);
+    font-size: 11px;
+    line-height: 1.55;
+}
+.target-display {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 7px;
+}
+.target-number {
+    display: grid;
+    place-items: center;
+    width: 43px;
+    height: 43px;
+    border: 1px solid #2edcf0;
+    border-radius: 8px;
+    color: #d5ffff;
+    background: #12566a;
+    font: 700 16px Orbitron, sans-serif;
+    box-shadow: 0 0 12px rgba(40,220,255,.12);
+}
+.target-caption { color: #809bb0; font-size: 10px; line-height: 1.5; }
+
+.action-row {
+    display: flex;
+    gap: 9px;
+    flex-wrap: wrap;
+    margin-top: 15px;
+}
+button.action {
+    min-height: 39px;
+    padding: 10px 16px;
+    border: 1px solid var(--cyan);
+    border-radius: 7px;
+    color: var(--cyan-soft);
+    background: #102c43;
+    font: 700 11px Inter, sans-serif;
+    letter-spacing: .4px;
+    cursor: pointer;
+    transition: background .15s, transform .15s;
+}
+button.action:hover:not(:disabled) { background: #155273; transform: translateY(-1px); }
+button.action.primary { color: #071322; background: var(--cyan); border-color: var(--cyan); }
+button.action.primary:hover:not(:disabled) { background: #83edff; }
+button.action:disabled { opacity: .35; cursor: not-allowed; }
+
+.direction-pad {
+    display: grid;
+    grid-template-columns: repeat(3, 38px);
+    grid-template-rows: repeat(2, 34px);
+    justify-content: center;
+    gap: 5px;
+    margin-top: 11px;
+}
+.direction-pad button {
+    border: 1px solid #1e7895;
+    border-radius: 6px;
+    color: var(--cyan-soft);
+    background: #102b43;
+    cursor: pointer;
+    font-size: 16px;
+}
+.direction-pad button:hover { background: #155273; }
+.direction-pad .up { grid-column: 2; grid-row: 1; }
+.direction-pad .left { grid-column: 1; grid-row: 2; }
+.direction-pad .down { grid-column: 2; grid-row: 2; }
+.direction-pad .right { grid-column: 3; grid-row: 2; }
+
+.instructions {
+    margin-top: 16px;
+    padding: 15px 17px;
+    border: 1px solid rgba(40, 220, 255, .12);
+    border-radius: 9px;
+    color: #91a9c0;
+    background: #0b192b;
+    font-size: 11px;
+    line-height: 1.8;
+}
+.instructions strong { color: var(--cyan-soft); font-family: Orbitron, sans-serif; letter-spacing: .6px; }
+footer {
+    padding: 24px;
+    color: #58758d;
+    text-align: center;
+    font: 10px Orbitron, sans-serif;
+    letter-spacing: 2px;
+}
+
+@media (max-width: 760px) {
+    .play-layout { grid-template-columns: minmax(0, 1fr); }
+    .side-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .side-card.status-card { grid-column: 1 / -1; }
+    .side-card.instructions-card { grid-column: 1 / -1; }
+}
+@media (max-width: 540px) {
+    header { padding: 17px 12px; }
+    .logo { font-size: 17px; padding: 10px 17px; }
+    .back { position: static; display: block; margin-bottom: 10px; }
+    main { margin-top: 24px; }
+    .mode-picker { gap: 8px; }
+    .mode-card { min-height: 91px; padding: 13px 12px; }
+    .mode-card strong { font-size: 11px; }
+    .mode-card span { font-size: 10px; }
+    .game-shell { padding: 10px; }
+    .scorebox { padding: 8px; }
+    .scorebox small { font-size: 8px; }
+    .scorebox strong { font-size: 16px; }
+    .side-panel { gap: 8px; }
+    .side-card { padding: 11px; }
+    .action-row { gap: 7px; }
+    button.action { flex: 1; padding-inline: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+<header>
+    <a class="back" href="../../index.html">← All games</a>
+    <div class="logo">RRDDGames</div>
+</header>
+
+<main>
+    <section class="page-heading">
+        <h1>NUMBER MERGE</h1>
+        <p class="subtitle">Connect the numbers. Create bigger values. Chase your highest score.</p>
+    </section>
+
+    <section class="mode-picker" aria-label="Choose game mode">
+        <button class="mode-card active" id="sliding-mode" type="button" aria-pressed="true">
+            <span class="mode-index">MODE 01</span>
+            <strong>SLIDING MERGE</strong>
+            <span>Slide the board. Match equal numbers to combine them.</span>
+        </button>
+        <button class="mode-card" id="connect-mode" type="button" aria-pressed="false">
+            <span class="mode-index">MODE 02</span>
+            <strong>CONNECT MERGE</strong>
+            <span>Build a chain of matching neighbours, then merge.</span>
+        </button>
+    </section>
+
+    <section class="game-shell">
+        <div class="scorebar">
+            <div class="scorebox"><small>SCORE</small><strong id="score">00000</strong></div>
+            <div class="scorebox"><small>BEST</small><strong id="best">00000</strong></div>
+            <div class="scorebox"><small>TOP TILE</small><strong id="top-tile">2</strong></div>
+        </div>
+
+        <div class="play-layout">
+            <div class="board-wrap">
+                <div class="board" id="board" role="group" aria-label="Number merge game board"></div>
+            </div>
+
+            <aside class="side-panel">
+                <div class="side-card status-card">
+                    <h2>GAME STATUS</h2>
+                    <div class="status-line" id="status" aria-live="polite">Slide in any direction to merge matching numbers.</div>
+                </div>
+
+                <div class="side-card">
+                    <h2 id="goal-title">HOW TO PLAY</h2>
+                    <p id="mode-help">Use the arrow keys, WASD, swipe or the direction pad. Equal tiles combine when they meet.</p>
+                    <div class="direction-pad" id="direction-pad" aria-label="Move direction">
+                        <button class="up" data-direction="up" type="button" aria-label="Move up">↑</button>
+                        <button class="left" data-direction="left" type="button" aria-label="Move left">←</button>
+                        <button class="down" data-direction="down" type="button" aria-label="Move down">↓</button>
+                        <button class="right" data-direction="right" type="button" aria-label="Move right">→</button>
+                    </div>
+                </div>
+
+                <div class="side-card" id="merge-card" hidden>
+                    <h2>MERGE CHAIN</h2>
+                    <div class="target-display">
+                        <div class="target-number" id="merge-target">4</div>
+                        <div class="target-caption" id="merge-caption">Select at least 2 adjacent matching tiles.</div>
+                    </div>
+                    <p style="margin-top:9px" id="chain-count">0 tiles selected</p>
+                </div>
+
+                <div class="side-card instructions-card">
+                    <h2>QUICK TIP</h2>
+                    <p id="quick-tip">Keep your largest tiles near a corner and plan your moves ahead.</p>
+                </div>
+            </aside>
+        </div>
+
+        <div class="action-row">
+            <button class="action primary" id="new-game" type="button">NEW GAME</button>
+            <button class="action" id="merge-button" type="button" disabled hidden>MERGE SELECTED</button>
+            <button class="action" id="clear-selection" type="button" hidden>CLEAR SELECTION</button>
+        </div>
+    </section>
+
+    <div class="instructions" id="bottom-instructions">
+        <strong>SLIDING MERGE</strong><br>
+        Use ← ↑ → ↓ or W A S D, swipe across the board, or use the on-screen arrows. When two tiles with the same number meet, they merge into one tile with double the value. A new tile appears after each valid move.
+    </div>
+</main>
+
+<footer>RRDDGAMES · PLAY BEYOND THE ORDINARY</footer>
+
+<script>
+"use strict";
+
+const SIZE = 5;
+const CELL_COUNT = SIZE * SIZE;
+const boardElement = document.getElementById("board");
+const scoreElement = document.getElementById("score");
+const bestElement = document.getElementById("best");
+const topTileElement = document.getElementById("top-tile");
+const statusElement = document.getElementById("status");
+const modeHelpElement = document.getElementById("mode-help");
+const quickTipElement = document.getElementById("quick-tip");
+const bottomInstructions = document.getElementById("bottom-instructions");
+const directionPad = document.getElementById("direction-pad");
+const mergeCard = document.getElementById("merge-card");
+const mergeButton = document.getElementById("merge-button");
+const clearSelectionButton = document.getElementById("clear-selection");
+const mergeTargetElement = document.getElementById("merge-target");
+const mergeCaptionElement = document.getElementById("merge-caption");
+const chainCountElement = document.getElementById("chain-count");
+const slidingModeButton = document.getElementById("sliding-mode");
+const connectModeButton = document.getElementById("connect-mode");
+
+let activeMode = "sliding";
+let board = Array(CELL_COUNT).fill(null);
+let score = 0;
+let bestScores = { sliding: 0, connect: 0 };
+let gameOver = false;
+let connectPath = [];
+let touchStart = null;
+let reached2048 = false;
+let isAnimating = false;
+let animationTimer = null;
+
+try {
+    bestScores.sliding = Number(localStorage.getItem("rrddNumberMergeSlidingBest")) || 0;
+    bestScores.connect = Number(localStorage.getItem("rrddNumberMergeConnectBest")) || 0;
+} catch (error) {
+    // The game still works when browser storage is unavailable.
+}
+
+function formatScore(value) {
+    return Math.floor(value).toString().padStart(5, "0");
+}
+
+function currentTopTile() {
+    return Math.max(0, ...board.filter(value => value !== null));
+}
+
+function updateScoreboard() {
+    scoreElement.textContent = formatScore(score);
+    bestElement.textContent = formatScore(bestScores[activeMode]);
+    topTileElement.textContent = currentTopTile().toLocaleString();
+}
+
+function setStatus(message) {
+    statusElement.textContent = message;
+}
+
+function saveBestScore() {
+    if (score > bestScores[activeMode]) {
+        bestScores[activeMode] = Math.floor(score);
+        try {
+            const key = activeMode === "sliding"
+                ? "rrddNumberMergeSlidingBest"
+                : "rrddNumberMergeConnectBest";
+            localStorage.setItem(key, String(bestScores[activeMode]));
+        } catch (error) {
+            // Ignore storage restrictions without interrupting gameplay.
+        }
+    }
+}
+
+function randomTileValue() {
+    const roll = Math.random();
+    if (roll < 0.82) return 2;
+    if (roll < 0.98) return 4;
+    return 8;
+}
+
+function emptyIndices() {
+    const result = [];
+    for (let i = 0; i < board.length; i++) {
+        if (board[i] === null) result.push(i);
+    }
+    return result;
+}
+
+function spawnTile() {
+    const empty = emptyIndices();
+    if (empty.length === 0) return null;
+    const index = empty[Math.floor(Math.random() * empty.length)];
+    board[index] = randomTileValue();
+    return index;
+}
+
+function startNewGame(mode = activeMode) {
+    if (animationTimer !== null) {
+        clearTimeout(animationTimer);
+        animationTimer = null;
+    }
+    isAnimating = false;
+    activeMode = mode;
+    board = Array(CELL_COUNT).fill(null);
+    score = 0;
+    gameOver = false;
+    connectPath = [];
+    reached2048 = false;
+
+    if (activeMode === "sliding") {
+        spawnTile();
+        spawnTile();
+        setStatus("Slide in any direction to merge matching numbers.");
+    } else {
+        // Seed a few low-value tiles and guarantee an opening pair.
+        board[6] = 2;
+        board[7] = 2;
+        const startingIndices = [1, 3, 5, 9, 13, 17, 19, 22];
+        for (const index of startingIndices) {
+            board[index] = randomTileValue();
+        }
+        setStatus("Tap matching neighbouring tiles to build a chain, then select MERGE.");
+    }
+
+    updateModeInterface();
+    renderBoard();
+    updateScoreboard();
+    checkConnectGameOver();
+}
+
+function updateModeInterface() {
+    const isSliding = activeMode === "sliding";
+    slidingModeButton.classList.toggle("active", isSliding);
+    connectModeButton.classList.toggle("active", !isSliding);
+    slidingModeButton.setAttribute("aria-pressed", String(isSliding));
+    connectModeButton.setAttribute("aria-pressed", String(!isSliding));
+    directionPad.hidden = !isSliding;
+    mergeCard.hidden = isSliding;
+    mergeButton.hidden = isSliding;
+    clearSelectionButton.hidden = isSliding;
+
+    if (isSliding) {
+        modeHelpElement.textContent = "Use the arrow keys, WASD, swipe or the direction pad. Equal tiles combine when they meet.";
+        quickTipElement.textContent = "Keep your largest tiles near a corner and plan your moves ahead.";
+        document.getElementById("goal-title").textContent = "HOW TO PLAY";
+        bottomInstructions.innerHTML = "<strong>SLIDING MERGE</strong><br>Use ← ↑ → ↓ or W A S D, swipe across the board, or use the on-screen arrows. When two tiles with the same number meet, they merge into one tile with double the value. A new tile appears after each valid move.";
+    } else {
+        modeHelpElement.textContent = "Tap matching tiles that touch horizontally or vertically. Build a chain of at least 2, then press MERGE SELECTED.";
+        quickTipElement.textContent = "Longer chains earn more points. Look for groups before choosing your next tile.";
+        document.getElementById("goal-title").textContent = "CONNECT RULES";
+        bottomInstructions.innerHTML = "<strong>CONNECT MERGE</strong><br>Tap a tile, then tap matching tiles that share an edge with the previous tile. You can connect 2 or more tiles of the same value. Press MERGE SELECTED to combine the chain into one tile worth double. Diagonal connections do not count.";
+        updateMergePanel();
+    }
+}
+
+function tileClass(value) {
+    if (value === null) return "empty";
+    if (value <= 512) return "v" + value;
+    if (value === 1024) return "v1024";
+    if (value === 2048) return "v2048";
+    return "vhigh";
+}
+
+function renderBoard(animationPlan = null) {
+    // Save the old tile positions before rebuilding the grid. This lets the
+    // new tiles animate from their previous cells instead of simply popping in.
+    const oldRects = animationPlan
+        ? Array.from(boardElement.children, tile => tile.getBoundingClientRect())
+        : null;
+    const oldTiles = animationPlan
+        ? Array.from(boardElement.children, tile => tile.cloneNode(true))
+        : null;
+
+    boardElement.innerHTML = "";
+    const selected = new Map(connectPath.map((index, order) => [index, order + 1]));
+
+    for (let i = 0; i < CELL_COUNT; i++) {
+        const value = board[i];
+        const tile = document.createElement("button");
+        tile.type = "button";
+        tile.className = "tile " + tileClass(value);
+        tile.dataset.index = String(i);
+        tile.setAttribute("aria-label", value === null ? "Empty cell" : "Tile " + value);
+
+        if (value !== null) {
+            tile.classList.add("filled");
+            tile.textContent = value.toLocaleString();
+        } else {
+            tile.disabled = true;
+            tile.tabIndex = -1;
+        }
+
+        if (selected.has(i)) {
+            tile.classList.add("selected");
+            const order = document.createElement("span");
+            order.className = "chain-order";
+            order.textContent = String(selected.get(i));
+            tile.appendChild(order);
+        }
+
+        boardElement.appendChild(tile);
+    }
+
+    updateMergePanel();
+
+    if (animationPlan && oldRects && oldTiles) {
+        animateBoardTransition(oldRects, oldTiles, animationPlan);
+    }
+}
+
+function animateBoardTransition(oldRects, oldTiles, animationPlan) {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const newTiles = Array.from(boardElement.children);
+    const duration = reducedMotion ? 1 : 330;
+    const easing = "cubic-bezier(.18,.82,.25,1)";
+    let hasAnimation = false;
+
+    // A tile is created at its destination, then visually starts at the old
+    // cell. The transform transition makes its journey easy to follow.
+    for (const [targetIndex, move] of animationPlan.moves) {
+        const sourceRect = oldRects[move.sourceIndex];
+        const targetTile = newTiles[targetIndex];
+        if (!sourceRect || !targetTile || targetTile.classList.contains("empty")) continue;
+
+        const targetRect = targetTile.getBoundingClientRect();
+        const dx = sourceRect.left - targetRect.left;
+        const dy = sourceRect.top - targetRect.top;
+        const moved = Math.abs(dx) > 1 || Math.abs(dy) > 1;
+
+        if (moved) {
+            hasAnimation = true;
+            targetTile.classList.add("moving");
+            targetTile.style.transition = "none";
+            targetTile.style.transform = `translate(${dx}px, ${dy}px)`;
+            targetTile.style.zIndex = "3";
+            // Commit the starting position before enabling the transition.
+            // This prevents the browser from skipping the visible travel.
+            void targetTile.offsetWidth;
+
+            requestAnimationFrame(() => {
+                targetTile.style.transition = `transform ${duration}ms ${easing}`;
+                targetTile.style.transform = "translate(0, 0)";
+            });
+
+            targetTile.addEventListener("transitionend", event => {
+                if (event.propertyName !== "transform") return;
+                targetTile.style.transition = "";
+                targetTile.style.transform = "";
+                targetTile.style.zIndex = "";
+                targetTile.classList.remove("moving");
+            }, { once: true });
+        }
+
+        // Each extra tile in a merge briefly travels toward the destination,
+        // making it clear that two or more numbers are combining.
+        for (const absorbedIndex of (move.absorbedSourceIndices || [])) {
+            const absorbedRect = oldRects[absorbedIndex];
+            const absorbedTile = oldTiles[absorbedIndex];
+            if (!absorbedRect || !absorbedTile) continue;
+            hasAnimation = true;
+
+            const ghost = absorbedTile.cloneNode(true);
+            ghost.classList.remove("selected", "moving");
+            ghost.style.position = "fixed";
+            ghost.style.left = `${absorbedRect.left}px`;
+            ghost.style.top = `${absorbedRect.top}px`;
+            ghost.style.width = `${absorbedRect.width}px`;
+            ghost.style.height = `${absorbedRect.height}px`;
+            ghost.style.margin = "0";
+            ghost.style.zIndex = "9999";
+            ghost.style.pointerEvents = "none";
+            ghost.style.transition = "none";
+            document.body.appendChild(ghost);
+
+            const ghostDx = targetRect.left - absorbedRect.left;
+            const ghostDy = targetRect.top - absorbedRect.top;
+            const ghostAnimation = ghost.animate([
+                { transform: "translate(0, 0) scale(1)", opacity: .96, filter: "brightness(1.25)" },
+                { transform: `translate(${ghostDx}px, ${ghostDy}px) scale(.45)`, opacity: 0, filter: "brightness(2)" }
+            ], { duration, easing, fill: "forwards" });
+            ghostAnimation.onfinish = () => ghost.remove();
+        }
+
+        if (move.merged) {
+            hasAnimation = true;
+            const delay = moved ? duration : 0;
+            window.setTimeout(() => {
+                if (!targetTile.isConnected) return;
+                targetTile.animate([
+                    { transform: "scale(1)", filter: "brightness(1)" },
+                    { transform: "scale(1.16)", filter: "brightness(1.65)" },
+                    { transform: "scale(.96)", filter: "brightness(1.2)" },
+                    { transform: "scale(1)", filter: "brightness(1)" }
+                ], { duration: reducedMotion ? 1 : 280, easing: "cubic-bezier(.2,.8,.25,1)" });
+            }, delay);
+        }
+    }
+
+    if (animationPlan.spawnedIndex !== null && animationPlan.spawnedIndex !== undefined) {
+        const spawnedTile = newTiles[animationPlan.spawnedIndex];
+        if (spawnedTile && !spawnedTile.classList.contains("empty")) {
+            spawnedTile.classList.add("spawned");
+        }
+    }
+
+    if (hasAnimation) {
+        isAnimating = true;
+        if (animationTimer !== null) clearTimeout(animationTimer);
+        animationTimer = window.setTimeout(() => {
+            isAnimating = false;
+            animationTimer = null;
+        }, duration + 35);
+    }
+}
+
+function updateMergePanel() {
+    const selectedCount = connectPath.length;
+    const selectedValue = selectedCount > 0 ? board[connectPath[0]] : 2;
+    const resultValue = selectedValue ? selectedValue * 2 : 4;
+    mergeTargetElement.textContent = resultValue.toLocaleString();
+    mergeCaptionElement.textContent = selectedCount >= 2
+        ? selectedValue.toLocaleString() + " × " + selectedCount + " tiles will become " + resultValue.toLocaleString() + "."
+        : "Select at least 2 adjacent matching tiles.";
+    chainCountElement.textContent = selectedCount + (selectedCount === 1 ? " tile selected" : " tiles selected");
+    mergeButton.disabled = selectedCount < 2 || gameOver;
+    clearSelectionButton.disabled = selectedCount === 0;
+}
+
+function coordinates(index) {
+    return { row: Math.floor(index / SIZE), col: index % SIZE };
+}
+
+function areAdjacent(indexA, indexB) {
+    const a = coordinates(indexA);
+    const b = coordinates(indexB);
+    const distance = Math.abs(a.row - b.row) + Math.abs(a.col - b.col);
+    return distance === 1;
+}
+
+function selectConnectTile(index) {
+    if (gameOver || isAnimating || activeMode !== "connect") return;
+    const value = board[index];
+    if (value === null) return;
+
+    if (connectPath.length === 0) {
+        connectPath = [index];
+        setStatus("Good start. Choose an edge-adjacent tile with the same number.");
+    } else if (connectPath[connectPath.length - 1] === index) {
+        connectPath.pop();
+        if (connectPath.length === 0) setStatus("Selection cleared. Choose a starting tile.");
+        else setStatus("Tile removed from the end of your chain.");
+    } else if (connectPath.length >= 2 && connectPath[connectPath.length - 2] === index) {
+        connectPath.pop();
+        setStatus("Stepped back one tile in your chain.");
+    } else if (connectPath.includes(index)) {
+        setStatus("That tile is already in your chain. Continue from the last tile.");
+        return;
+    } else {
+        const firstValue = board[connectPath[0]];
+        const lastIndex = connectPath[connectPath.length - 1];
+        if (value === firstValue && areAdjacent(lastIndex, index)) {
+            connectPath.push(index);
+            setStatus(connectPath.length + " matching tiles connected. Keep going or merge your chain.");
+        } else if (connectPath.length === 1 || value !== firstValue) {
+            connectPath = [index];
+            setStatus("New starting tile selected. Find a matching neighbour.");
+        } else {
+            setStatus("Choose a matching tile beside the end of your chain.");
+            return;
+        }
+    }
+
+    renderBoard();
+}
+
+function mergeConnectPath() {
+    if (gameOver || isAnimating || activeMode !== "connect" || connectPath.length < 2) return;
+
+    const indexes = [...connectPath];
+    const baseValue = board[indexes[0]];
+    const valid = indexes.every((index, position) =>
+        board[index] === baseValue && (position === 0 || areAdjacent(indexes[position - 1], index))
+    );
+
+    if (!valid) {
+        connectPath = [];
+        renderBoard();
+        setStatus("That chain is no longer valid. Please select it again.");
+        return;
+    }
+
+    const result = baseValue * 2;
+    const chainLength = indexes.length;
+    const anchor = indexes[indexes.length - 1];
+
+    for (const index of indexes) board[index] = null;
+    board[anchor] = result;
+
+    const gained = result * chainLength;
+    score += gained;
+    connectPath = [];
+    spawnTile();
+    saveBestScore();
+    renderBoard();
+    updateScoreboard();
+    setStatus("Merged " + chainLength + " × " + baseValue.toLocaleString() + " into " + result.toLocaleString() + ". +" + gained + " points!");
+    checkConnectGameOver();
+}
+
+function lineIndices(direction, line) {
+    const indices = [];
+    for (let step = 0; step < SIZE; step++) {
+        let row;
+        let col;
+        if (direction === "left") { row = line; col = step; }
+        else if (direction === "right") { row = line; col = SIZE - 1 - step; }
+        else if (direction === "up") { row = step; col = line; }
+        else { row = SIZE - 1 - step; col = line; }
+        indices.push(row * SIZE + col);
+    }
+    return indices;
+}
+
+function moveSliding(direction) {
+    if (gameOver || activeMode !== "sliding" || isAnimating) return;
+
+    const nextBoard = [...board];
+    const movementPlan = new Map();
+    let gained = 0;
+
+    for (let line = 0; line < SIZE; line++) {
+        const indices = lineIndices(direction, line);
+        const entries = indices
+            .map(index => ({ value: board[index], sourceIndex: index }))
+            .filter(entry => entry.value !== null);
+        const mergedEntries = [];
+
+        for (let i = 0; i < entries.length; i++) {
+            if (i + 1 < entries.length && entries[i].value === entries[i + 1].value) {
+                const mergedValue = entries[i].value * 2;
+                mergedEntries.push({
+                    value: mergedValue,
+                    sourceIndices: [entries[i].sourceIndex, entries[i + 1].sourceIndex],
+                    merged: true
+                });
+                gained += mergedValue;
+                i++;
+            } else {
+                mergedEntries.push({
+                    value: entries[i].value,
+                    sourceIndices: [entries[i].sourceIndex],
+                    merged: false
+                });
+            }
+        }
+
+        while (mergedEntries.length < SIZE) mergedEntries.push(null);
+        indices.forEach((targetIndex, position) => {
+            const entry = mergedEntries[position];
+            nextBoard[targetIndex] = entry ? entry.value : null;
+            if (entry) {
+                movementPlan.set(targetIndex, {
+                    sourceIndex: entry.sourceIndices[0],
+                    absorbedSourceIndices: entry.sourceIndices.slice(1),
+                    merged: entry.merged
+                });
+            }
+        });
+    }
+
+    const changed = nextBoard.some((value, index) => value !== board[index]);
+    if (!changed) return;
+
+    board = nextBoard;
+    score += gained;
+    const spawnedIndex = spawnTile();
+    saveBestScore();
+    renderBoard({ moves: movementPlan, spawnedIndex });
+    updateScoreboard();
+
+    if (!reached2048 && currentTopTile() >= 2048) {
+        reached2048 = true;
+        setStatus("Amazing! You created a 2048 tile. Keep playing to beat your record!");
+    } else if (gained > 0) {
+        setStatus("Nice merge! +" + gained + " points.");
+    } else {
+        setStatus("Good move. Keep combining matching tiles.");
+    }
+
+    if (!hasSlidingMoves()) {
+        // Let the last move animation finish before displaying the final state.
+        window.setTimeout(() => {
+            if (activeMode === "sliding" && !hasSlidingMoves()) {
+                endGame("No more moves. Start a new game and try again!");
+            }
+        }, 330);
+    }
+}
+
+function hasSlidingMoves() {
+    if (board.includes(null)) return true;
+    for (let row = 0; row < SIZE; row++) {
+        for (let col = 0; col < SIZE; col++) {
+            const index = row * SIZE + col;
+            if (col + 1 < SIZE && board[index] === board[index + 1]) return true;
+            if (row + 1 < SIZE && board[index] === board[index + SIZE]) return true;
+        }
+    }
+    return false;
+}
+
+function hasConnectPair() {
+    for (let row = 0; row < SIZE; row++) {
+        for (let col = 0; col < SIZE; col++) {
+            const index = row * SIZE + col;
+            if (board[index] === null) continue;
+            if (col + 1 < SIZE && board[index] === board[index + 1]) return true;
+            if (row + 1 < SIZE && board[index] === board[index + SIZE]) return true;
+        }
+    }
+    return false;
+}
+
+function checkConnectGameOver() {
+    if (activeMode === "connect" && !hasConnectPair()) {
+        endGame("No matching neighbouring tiles remain. Start a new game to play again!");
+    }
+}
+
+function endGame(message) {
+    gameOver = true;
+    connectPath = [];
+    saveBestScore();
+    renderBoard();
+    updateScoreboard();
+    setStatus("GAME OVER — " + message);
+}
+
+function handleBoardClick(event) {
+    if (activeMode !== "connect") return;
+    const tile = event.target.closest(".tile");
+    if (!tile || tile.disabled) return;
+    const index = Number(tile.dataset.index);
+    if (Number.isInteger(index)) selectConnectTile(index);
+}
+
+function handleKeydown(event) {
+    if (activeMode !== "sliding" || gameOver) return;
+    const keyMap = {
+        ArrowLeft: "left", KeyA: "left",
+        ArrowRight: "right", KeyD: "right",
+        ArrowUp: "up", KeyW: "up",
+        ArrowDown: "down", KeyS: "down"
+    };
+    const direction = keyMap[event.code];
+    if (direction) {
+        event.preventDefault();
+        moveSliding(direction);
+    }
+}
+
+boardElement.addEventListener("click", handleBoardClick);
+window.addEventListener("keydown", handleKeydown);
+
+boardElement.addEventListener("pointerdown", event => {
+    if (activeMode !== "sliding" || event.pointerType === "mouse") return;
+    touchStart = { x: event.clientX, y: event.clientY };
+});
+
+boardElement.addEventListener("pointerup", event => {
+    if (activeMode !== "sliding" || !touchStart) return;
+    const dx = event.clientX - touchStart.x;
+    const dy = event.clientY - touchStart.y;
+    touchStart = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+    if (Math.abs(dx) > Math.abs(dy)) moveSliding(dx > 0 ? "right" : "left");
+    else moveSliding(dy > 0 ? "down" : "up");
+});
+
+boardElement.addEventListener("pointercancel", () => { touchStart = null; });
+
+directionPad.addEventListener("click", event => {
+    const button = event.target.closest("[data-direction]");
+    if (button) moveSliding(button.dataset.direction);
+});
+
+slidingModeButton.addEventListener("click", () => startNewGame("sliding"));
+connectModeButton.addEventListener("click", () => startNewGame("connect"));
+document.getElementById("new-game").addEventListener("click", () => startNewGame(activeMode));
+mergeButton.addEventListener("click", mergeConnectPath);
+clearSelectionButton.addEventListener("click", () => {
+    connectPath = [];
+    renderBoard();
+    setStatus("Selection cleared. Choose a tile to start a new chain.");
+});
+
+// Start in Sliding Merge when the page opens.
+startNewGame("sliding");
+</script>
+</body>
+</html>
