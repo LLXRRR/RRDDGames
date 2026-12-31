@@ -35,9 +35,7 @@ h1{font:800 clamp(25px,4vw,34px) Orbitron,sans-serif;margin:0 0 8px;letter-spaci
 .ball-card.equipped{border-color:var(--cyan);background:#103148;box-shadow:0 0 14px rgba(40,220,255,.17)}
 .ball-card h3{font:700 10px Orbitron,sans-serif;margin:0;letter-spacing:.3px}
 .ball-card small{color:var(--muted);font-size:10px;min-height:14px}
-.ball-preview{width:45px;height:45px;border-radius:50%;position:relative;background:radial-gradient(circle at 32% 28%,#fff7d6 0 5%,var(--ball-color) 22%,var(--ball-dark) 100%);border:2px solid var(--ball-accent);box-shadow:0 0 13px var(--ball-glow),inset -5px -5px 9px rgba(0,0,0,.35)}
-.ball-preview:before,.ball-preview:after{content:"";position:absolute;inset:5px 13px;border:1.5px solid rgba(15,20,30,.75);border-radius:50%;transform:rotate(35deg)}
-.ball-preview:after{inset:13px 4px;border-left:0;border-right:0;transform:rotate(-32deg)}
+.ball-preview{display:block;width:52px;height:52px;flex:none;border:0;border-radius:50%;background:transparent;box-shadow:none;touch-action:auto;cursor:default}
 .ball-card button{width:100%;padding:8px 6px;font-size:10px}
 button{border:1px solid var(--cyan);border-radius:7px;background:#102c43;color:var(--cyanLight);cursor:pointer;font:600 12px Inter,sans-serif;padding:11px 17px;transition:background .15s,transform .15s}
 button:hover{background:#155273;transform:translateY(-1px)}
@@ -175,12 +173,20 @@ const STORAGE = {
 };
 
 const BALLS = [
-  {id:'classic',name:'CLASSIC ORANGE',color:'#ff9b45',dark:'#a83e13',accent:'#ffe0a8',glow:'#ff8b38',cost:0,pattern:'classic'},
-  {id:'cyber',name:'CYBER CYAN',color:'#42e5ff',dark:'#087caa',accent:'#d5fbff',glow:'#28dcff',cost:30,pattern:'cyber'},
-  {id:'plasma',name:'PLASMA VIOLET',color:'#c28aff',dark:'#6033a8',accent:'#f0ddff',glow:'#a46aff',cost:60,pattern:'plasma'},
-  {id:'solar',name:'SOLAR GOLD',color:'#ffd45d',dark:'#a66b16',accent:'#fff1ae',glow:'#ffc64a',cost:100,pattern:'solar'},
-  {id:'galaxy',name:'GALAXY',color:'#6277ff',dark:'#171c59',accent:'#d8e0ff',glow:'#697bff',cost:150,pattern:'galaxy'},
-  {id:'inferno',name:'INFERNO',color:'#ff626f',dark:'#9d1839',accent:'#ffe0d6',glow:'#ff536e',cost:200,pattern:'inferno'}
+  {id:'classic',name:'CLASSIC ORANGE',color:'#ff9b45',dark:'#a83e13',accent:'#ffe0a8',glow:'#ff8b38',cost:0,rarity:'STARTER',pattern:'classic'},
+  {id:'cyber',name:'CYBER CYAN',color:'#42e5ff',dark:'#087caa',accent:'#d5fbff',glow:'#28dcff',cost:30,rarity:'RARE',pattern:'cyber'},
+  {id:'plasma',name:'PLASMA VIOLET',color:'#c28aff',dark:'#6033a8',accent:'#f0ddff',glow:'#a46aff',cost:60,rarity:'RARE',pattern:'plasma'},
+  {id:'solar',name:'SOLAR GOLD',color:'#ffd45d',dark:'#a66b16',accent:'#fff1ae',glow:'#ffc64a',cost:100,rarity:'EPIC',pattern:'solar'},
+  {id:'galaxy',name:'GALAXY',color:'#6277ff',dark:'#171c59',accent:'#d8e0ff',glow:'#697bff',cost:150,rarity:'EPIC',pattern:'galaxy'},
+  {id:'inferno',name:'INFERNO',color:'#ff626f',dark:'#9d1839',accent:'#ffe0d6',glow:'#ff536e',cost:200,rarity:'EPIC',pattern:'inferno'},
+  {id:'emerald',name:'EMERALD SOVEREIGN',color:'#43e6a0',dark:'#064d47',accent:'#c5ffe5',glow:'#29ffc0',cost:280,rarity:'LEGENDARY',pattern:'emerald'},
+  {id:'arctic',name:'ARCTIC CRYSTAL',color:'#a8efff',dark:'#2872a5',accent:'#f3ffff',glow:'#7ceaff',cost:380,rarity:'LEGENDARY',pattern:'arctic'},
+  {id:'amethyst',name:'ROYAL AMETHYST',color:'#b17aff',dark:'#421c78',accent:'#f5d9ff',glow:'#bd70ff',cost:500,rarity:'LEGENDARY',pattern:'amethyst'},
+  {id:'circuit',name:'NEON CIRCUIT',color:'#263b55',dark:'#070d1c',accent:'#d0ffff',glow:'#00f5ff',cost:650,rarity:'MYTHIC',pattern:'circuit'},
+  {id:'nebula',name:'COSMIC NEBULA',color:'#754bdf',dark:'#101038',accent:'#ffd8ff',glow:'#a56bff',cost:820,rarity:'MYTHIC',pattern:'nebula'},
+  {id:'dynasty',name:'GOLDEN DYNASTY',color:'#e9b83f',dark:'#51300b',accent:'#fff2b3',glow:'#ffcb50',cost:1000,rarity:'MYTHIC',pattern:'dynasty'},
+  {id:'phantom',name:'PHANTOM CARBON',color:'#485466',dark:'#090d16',accent:'#ffb5ae',glow:'#ff526b',cost:1200,rarity:'MYTHIC',pattern:'phantom'},
+  {id:'aurora',name:'AURORA PRISM',color:'#6ce4d2',dark:'#26316f',accent:'#fff0ff',glow:'#8d7bff',cost:1500,rarity:'EXOTIC',pattern:'aurora'}
 ];
 
 let coins = 0;
@@ -266,18 +272,18 @@ function renderShop() {
     const card = document.createElement('div');
     card.className = `ball-card${equipped ? ' equipped' : ''}`;
 
-    const preview = document.createElement('div');
+    const preview = document.createElement('canvas');
     preview.className = 'ball-preview';
-    preview.style.setProperty('--ball-color', item.color);
-    preview.style.setProperty('--ball-dark', item.dark);
-    preview.style.setProperty('--ball-accent', item.accent);
-    preview.style.setProperty('--ball-glow', item.glow);
+    preview.width = 104;
+    preview.height = 104;
+    const previewContext = preview.getContext('2d');
+    if (previewContext) drawBasketballSkin(previewContext, item, 52, 52, 39, -0.35, true);
 
     const name = document.createElement('h3');
     name.textContent = item.name;
 
     const stateLabel = document.createElement('small');
-    stateLabel.textContent = equipped ? '✓ EQUIPPED' : owned ? 'OWNED · READY' : `${item.cost} COINS`;
+    stateLabel.textContent = equipped ? '✓ EQUIPPED' : owned ? 'OWNED · READY' : `${item.rarity} · ${item.cost} COINS`;
 
     const action = document.createElement('button');
     action.type = 'button';
@@ -1056,62 +1062,282 @@ function drawHoop() {
   ctx.restore();
 }
 
-function drawBall() {
-  const skin = BALLS.find(item => item.id === selectedBallId) || BALLS[0];
-  const x = ball.x;
-  const y = ball.y;
-  const r = BALL_R;
+function drawBasketballSkin(targetCtx, skin, x, y, radius, rotation = 0, preview = false) {
+  const r = radius;
+  targetCtx.save();
+  targetCtx.translate(x, y);
+  targetCtx.rotate(rotation);
 
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(ballRotation);
-
-  ctx.shadowColor = skin.glow;
-  ctx.shadowBlur = 18;
-  const gradient = ctx.createRadialGradient(-r * 0.35, -r * 0.42, 2, 0, 0, r * 1.25);
+  targetCtx.shadowColor = skin.glow;
+  targetCtx.shadowBlur = preview ? 11 : 18;
+  const gradient = targetCtx.createRadialGradient(-r * 0.35, -r * 0.42, 2, 0, 0, r * 1.25);
   gradient.addColorStop(0, skin.accent);
   gradient.addColorStop(0.28, skin.color);
   gradient.addColorStop(1, skin.dark);
-  ctx.fillStyle = gradient;
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, Math.PI * 2);
-  ctx.fill();
+  targetCtx.fillStyle = gradient;
+  targetCtx.beginPath();
+  targetCtx.arc(0, 0, r, 0, Math.PI * 2);
+  targetCtx.fill();
+  targetCtx.shadowBlur = 0;
 
-  // All seam lines are drawn around the local origin, so the entire ball spins together.
-  ctx.shadowBlur = 0;
-  ctx.strokeStyle = 'rgba(20,22,28,.9)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 0.94, -1.12, 1.12);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 0.94, Math.PI - 1.12, Math.PI + 1.12);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.93, 0);
-  ctx.quadraticCurveTo(0, -r * 0.25, r * 0.93, 0);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.72, -r * 0.58);
-  ctx.quadraticCurveTo(0, r * 0.15, r * 0.72, r * 0.58);
-  ctx.stroke();
+  // Keep every decorative detail inside the basketball silhouette.
+  targetCtx.save();
+  targetCtx.beginPath();
+  targetCtx.arc(0, 0, r * 0.96, 0, Math.PI * 2);
+  targetCtx.clip();
 
-  if (skin.pattern === 'galaxy') {
-    ctx.fillStyle = '#fff';
-    for (let i = 0; i < 5; i++) {
-      const angle = i * 2.4;
-      ctx.fillRect(Math.cos(angle) * r * 0.55, Math.sin(angle) * r * 0.55, 2, 2);
-    }
+  const seamColor = skin.pattern === 'dynasty' || skin.pattern === 'arctic'
+    ? 'rgba(35,35,48,.88)' : 'rgba(12,18,30,.9)';
+  targetCtx.strokeStyle = seamColor;
+  targetCtx.lineWidth = Math.max(1.35, r * 0.105);
+  targetCtx.lineCap = 'round';
+  targetCtx.beginPath();
+  targetCtx.arc(0, 0, r * 0.94, -1.12, 1.12);
+  targetCtx.stroke();
+  targetCtx.beginPath();
+  targetCtx.arc(0, 0, r * 0.94, Math.PI - 1.12, Math.PI + 1.12);
+  targetCtx.stroke();
+  targetCtx.beginPath();
+  targetCtx.moveTo(-r * 0.93, 0);
+  targetCtx.quadraticCurveTo(0, -r * 0.25, r * 0.93, 0);
+  targetCtx.stroke();
+  targetCtx.beginPath();
+  targetCtx.moveTo(-r * 0.72, -r * 0.58);
+  targetCtx.quadraticCurveTo(0, r * 0.15, r * 0.72, r * 0.58);
+  targetCtx.stroke();
+
+  const detail = (color, width = 1.5) => {
+    targetCtx.strokeStyle = color;
+    targetCtx.lineWidth = Math.max(1, r * width / 16);
+    targetCtx.lineCap = 'round';
+    targetCtx.lineJoin = 'round';
+  };
+  const sparkle = (sx, sy, size, color) => {
+    targetCtx.save();
+    targetCtx.translate(sx, sy);
+    detail(color, 1.2);
+    targetCtx.beginPath();
+    targetCtx.moveTo(0, -size);
+    targetCtx.lineTo(0, size);
+    targetCtx.moveTo(-size, 0);
+    targetCtx.lineTo(size, 0);
+    targetCtx.moveTo(-size * 0.55, -size * 0.55);
+    targetCtx.lineTo(size * 0.55, size * 0.55);
+    targetCtx.moveTo(size * 0.55, -size * 0.55);
+    targetCtx.lineTo(-size * 0.55, size * 0.55);
+    targetCtx.stroke();
+    targetCtx.restore();
+  };
+
+  switch (skin.pattern) {
+    case 'cyber':
+      detail('#d9ffff', 1.6);
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, r * 0.57, -2.5, -0.35);
+      targetCtx.stroke();
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, r * 0.57, 0.65, 2.8);
+      targetCtx.stroke();
+      for (const [sx, sy] of [[-r*.48,-r*.2],[r*.48,r*.2],[0,-r*.62]]) {
+        targetCtx.fillStyle = '#efffff';
+        targetCtx.beginPath();
+        targetCtx.arc(sx, sy, r*.075, 0, Math.PI*2);
+        targetCtx.fill();
+      }
+      break;
+    case 'plasma':
+      detail('#f7d7ff', 1.8);
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, r * 0.58, -2.75, 0.9);
+      targetCtx.stroke();
+      detail('#8f55ff', 2.2);
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, r * 0.42, 0.2, 3.2);
+      targetCtx.stroke();
+      sparkle(r*.48, -r*.42, r*.12, '#fff0ff');
+      break;
+    case 'solar':
+      detail('#fff4b1', 1.7);
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, r * 0.56, 0, Math.PI * 2);
+      targetCtx.stroke();
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+      targetCtx.stroke();
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4;
+        targetCtx.beginPath();
+        targetCtx.moveTo(Math.cos(a)*r*.34, Math.sin(a)*r*.34);
+        targetCtx.lineTo(Math.cos(a)*r*.5, Math.sin(a)*r*.5);
+        targetCtx.stroke();
+      }
+      break;
+    case 'galaxy':
+    case 'nebula':
+      detail(skin.pattern === 'nebula' ? '#ffb7f5' : '#d8e0ff', 1.6);
+      targetCtx.beginPath();
+      targetCtx.ellipse(0, 0, r*.72, r*.34, -0.55, 0.1, Math.PI*1.8);
+      targetCtx.stroke();
+      detail(skin.pattern === 'nebula' ? '#6cf5ff' : '#9fafff', 1.25);
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, r*.43, -2.2, 1.2);
+      targetCtx.stroke();
+      for (const [sx, sy, sz] of [[-.48,-.42,.09],[.5,-.32,.07],[.3,.48,.08],[-.4,.38,.06],[.05,-.62,.05]]) {
+        sparkle(sx*r, sy*r, sz*r*2, '#ffffff');
+      }
+      break;
+    case 'inferno':
+      detail('#fff0dc', 1.6);
+      targetCtx.beginPath();
+      targetCtx.moveTo(-r*.48, r*.48);
+      targetCtx.quadraticCurveTo(-r*.05, r*.08, -r*.22, -r*.48);
+      targetCtx.quadraticCurveTo(r*.05, -r*.2, r*.12, -r*.66);
+      targetCtx.quadraticCurveTo(r*.63, r*.02, r*.38, r*.55);
+      targetCtx.stroke();
+      detail('#ffb34f', 1.5);
+      targetCtx.beginPath();
+      targetCtx.arc(0, r*.12, r*.43, -2.7, 0.35);
+      targetCtx.stroke();
+      break;
+    case 'emerald':
+      detail('#d6ff9c', 1.8);
+      targetCtx.beginPath();
+      targetCtx.moveTo(-r*.55, r*.35);
+      targetCtx.quadraticCurveTo(-r*.1, -r*.72, r*.52, -r*.28);
+      targetCtx.quadraticCurveTo(r*.2, r*.62, -r*.55, r*.35);
+      targetCtx.stroke();
+      targetCtx.beginPath();
+      targetCtx.moveTo(-r*.38, r*.28);
+      targetCtx.quadraticCurveTo(0, 0, r*.37, -r*.22);
+      targetCtx.stroke();
+      sparkle(r*.48, r*.42, r*.12, '#edffbd');
+      break;
+    case 'arctic':
+      detail('#f2ffff', 1.8);
+      targetCtx.beginPath();
+      targetCtx.moveTo(0, -r*.68);
+      targetCtx.lineTo(r*.48, -r*.12);
+      targetCtx.lineTo(r*.23, r*.55);
+      targetCtx.lineTo(-r*.38, r*.5);
+      targetCtx.lineTo(-r*.54, -r*.16);
+      targetCtx.closePath();
+      targetCtx.stroke();
+      targetCtx.beginPath();
+      targetCtx.moveTo(0, -r*.68);
+      targetCtx.lineTo(-r*.08, r*.15);
+      targetCtx.lineTo(r*.23, r*.55);
+      targetCtx.moveTo(-r*.54, -r*.16);
+      targetCtx.lineTo(-r*.08, r*.15);
+      targetCtx.lineTo(r*.48, -r*.12);
+      targetCtx.stroke();
+      sparkle(r*.48, -r*.48, r*.1, '#ffffff');
+      break;
+    case 'amethyst':
+      detail('#f8dfff', 1.8);
+      targetCtx.beginPath();
+      targetCtx.moveTo(0, -r*.62);
+      targetCtx.lineTo(r*.43, -r*.18);
+      targetCtx.lineTo(r*.25, r*.45);
+      targetCtx.lineTo(-r*.25, r*.45);
+      targetCtx.lineTo(-r*.43, -r*.18);
+      targetCtx.closePath();
+      targetCtx.stroke();
+      detail('#ffdc9a', 1.2);
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, r*.69, -.65, 1.5);
+      targetCtx.stroke();
+      break;
+    case 'circuit':
+      detail('#b7ffff', 1.7);
+      for (const side of [-1, 1]) {
+        targetCtx.beginPath();
+        targetCtx.moveTo(side*r*.12, -r*.72);
+        targetCtx.lineTo(side*r*.12, -r*.32);
+        targetCtx.lineTo(side*r*.48, -r*.32);
+        targetCtx.lineTo(side*r*.48, -r*.05);
+        targetCtx.stroke();
+        targetCtx.beginPath();
+        targetCtx.arc(side*r*.48, -r*.05, r*.075, 0, Math.PI*2);
+        targetCtx.stroke();
+      }
+      detail('#00f5ff', 1.6);
+      targetCtx.beginPath();
+      targetCtx.moveTo(-r*.58, r*.38);
+      targetCtx.lineTo(-r*.22, r*.38);
+      targetCtx.lineTo(-r*.22, r*.65);
+      targetCtx.lineTo(r*.42, r*.65);
+      targetCtx.stroke();
+      break;
+    case 'dynasty':
+      detail('#fff0a8', 2);
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, r*.63, 0, Math.PI*2);
+      targetCtx.stroke();
+      targetCtx.beginPath();
+      targetCtx.moveTo(-r*.42, -r*.22);
+      targetCtx.lineTo(-r*.28, -r*.52);
+      targetCtx.lineTo(0, -r*.32);
+      targetCtx.lineTo(r*.28, -r*.52);
+      targetCtx.lineTo(r*.42, -r*.22);
+      targetCtx.lineTo(r*.35, r*.06);
+      targetCtx.lineTo(-r*.35, r*.06);
+      targetCtx.closePath();
+      targetCtx.stroke();
+      sparkle(0, r*.35, r*.1, '#fff2b4');
+      break;
+    case 'phantom':
+      targetCtx.save();
+      targetCtx.rotate(-0.65);
+      detail('rgba(205,220,235,.36)', 1);
+      for (let k = -3; k <= 3; k++) {
+        targetCtx.beginPath();
+        targetCtx.moveTo(-r, k*r*.28);
+        targetCtx.lineTo(r, k*r*.28);
+        targetCtx.stroke();
+      }
+      targetCtx.restore();
+      detail('#ff9a9f', 1.8);
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, r*.68, -2.6, -.35);
+      targetCtx.stroke();
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, r*.68, .55, 2.7);
+      targetCtx.stroke();
+      sparkle(r*.42, -r*.42, r*.1, '#ffd7d8');
+      break;
+    case 'aurora':
+      detail('#e4ffff', 1.8);
+      targetCtx.beginPath();
+      targetCtx.moveTo(-r*.72, r*.25);
+      targetCtx.bezierCurveTo(-r*.35, -r*.72, r*.02, r*.72, r*.72, -r*.28);
+      targetCtx.stroke();
+      detail('#ffb5f2', 1.6);
+      targetCtx.beginPath();
+      targetCtx.moveTo(-r*.62, -r*.3);
+      targetCtx.bezierCurveTo(-r*.12, r*.62, r*.28, -r*.7, r*.62, r*.24);
+      targetCtx.stroke();
+      detail('#a9a0ff', 1.25);
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, r*.42, -.9, 2.2);
+      targetCtx.stroke();
+      sparkle(-r*.45, -r*.48, r*.09, '#ffffff');
+      sparkle(r*.48, r*.42, r*.08, '#ffffff');
+      break;
   }
-  if (skin.pattern === 'inferno') {
-    ctx.strokeStyle = 'rgba(255,245,220,.9)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.58, -0.7, 0.7);
-    ctx.stroke();
-  }
 
-  ctx.restore();
+  targetCtx.restore(); // clipping region
+  // A subtle edge gives every skin a clean, finished silhouette.
+  targetCtx.strokeStyle = 'rgba(255,255,255,.28)';
+  targetCtx.lineWidth = Math.max(0.8, r * 0.045);
+  targetCtx.beginPath();
+  targetCtx.arc(0, 0, r * 0.96, 0, Math.PI * 2);
+  targetCtx.stroke();
+  targetCtx.restore();
+}
+
+function drawBall() {
+  const skin = BALLS.find(item => item.id === selectedBallId) || BALLS[0];
+  drawBasketballSkin(ctx, skin, ball.x, ball.y, BALL_R, ballRotation, false);
 }
 
 function drawOverlay(title, subtitle) {
