@@ -351,21 +351,77 @@ function circleRectCollision(cx, cy, radius, rx, ry, rw, rh) {
   const dy = cy - nearestY;
   return dx * dx + dy * dy <= radius * radius;
 }
-function reboundFromRim(direction, crossY) {
-  // Reverse horizontal travel and kick the ball away from the hoop.
-  ball.x = hoop.x - direction * (BALL_R + 5);
-  ball.vx = -direction * Math.max(190, Math.abs(ball.vx) * 0.78);
-  ball.vy = crossY < hoop.y ? -Math.max(210, Math.abs(ball.vy) * 0.5) : Math.max(190, Math.abs(ball.vy) * 0.42);
+function reboundFromRim(nx, ny) {
+  // Push the ball outside the rim.
+  const length = Math.hypot(nx, ny) || 1;
+  nx /= length;
+  ny /= length;
+
+  const impactSpeed = ball.vx * nx + ball.vy * ny;
+
+  if (impactSpeed < 0) {
+    const bounceStrength = 1.75;
+
+    ball.vx -= bounceStrength * impactSpeed * nx;
+    ball.vy -= bounceStrength * impactSpeed * ny;
+  }
+
+  // Keep the ball outside the rim.
+  ball.x += nx * 3;
+  ball.y += ny * 3;
+
   hoopPassed = true;
   showToast('RIM REBOUND');
 }
+function checkRimCollision() {
+  // The two outer edges of the basketball rim.
+  const rimPoints = [
+    { x: hoop.x - 32, y: hoop.y },
+    { x: hoop.x + 32, y: hoop.y }
+  ];
+
+  const collisionRadius = BALL_R + 6;
+
+  for (const point of rimPoints) {
+    const dx = ball.x - point.x;
+    const dy = ball.y - point.y;
+    const distance = Math.hypot(dx, dy);
+
+    if (distance < collisionRadius) {
+      const nx = distance > 0.001 ? dx / distance : -1;
+      const ny = distance > 0.001 ? dy / distance : 0;
+
+      const velocityTowardRim =
+        ball.vx * nx + ball.vy * ny;
+
+      // Only bounce if the ball is moving into the rim.
+      if (velocityTowardRim < 0) {
+        const overlap = collisionRadius - distance;
+
+        ball.x += nx * (overlap + 1);
+        ball.y += ny * (overlap + 1);
+
+        reboundFromRim(nx, ny);
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
 function update(dt) {
   elapsed += dt;
-  basketFlash = Math.max(0, basketFlash - dt);
-  hoop.y = hoop.baseY + Math.sin(elapsed * hoop.frequency + hoop.phase) * hoop.amplitude;
 
+  basketFlash = Math.max(0, basketFlash - dt);
+
+  hoop.y = hoop.baseY +
+    Math.sin(elapsed * hoop.frequency + hoop.phase) *
+    hoop.amplitude;
+
+  // Timer
   if (gameMode === 'timed') {
     timeRemaining = Math.max(0, timeRemaining - dt);
+
     if (timeRemaining <= 0) {
       updateHUD();
       endGame('TIME UP');
@@ -373,69 +429,144 @@ function update(dt) {
     }
   }
 
-  if (!ball.launched) { updateHUD(); return; }
+  if (!ball.launched) {
+    updateHUD();
+    return;
+  }
 
+  // Save previous position for collision detection.
   const previousX = ball.x;
   const previousY = ball.y;
+
+  // Physics
   ball.x += ball.vx * dt;
+
   ball.vy += 980 * dt;
   ball.y += ball.vy * dt;
 
   const direction = targetSide === 'right' ? 1 : -1;
-  const crossedHoop = !hoopPassed && (direction > 0
-    ? previousX < hoop.x && ball.x >= hoop.x
-    : previousX > hoop.x && ball.x <= hoop.x);
 
-  if (crossedHoop) {
-    const fraction = (hoop.x - previousX) / (ball.x - previousX || 1);
-    const crossY = previousY + (ball.y - previousY) * fraction;
-    const descending = ball.vy > 0;
-    // A clean basket passes below the rim plane and through the net opening.
-    const cleanBasket = descending && crossY >= hoop.y + 7 && crossY <= hoop.y + 31;
-    if (cleanBasket) {
-      makeBasket();
-      return;
-    }
-    // Contact near the metal rim produces a visible rebound rather than a miss/death.
-    if (Math.abs(crossY - hoop.y) <= BALL_R + 13) {
-      reboundFromRim(direction, crossY);
-    } else {
-      hoopPassed = true;
+  // ==================================
+  // 1. RIM COLLISION
+  // ==================================
+
+  let rimHit = false;
+
+  if (!hoopPassed) {
+    rimHit = checkRimCollision();
+  }
+
+  // ==================================
+  // 2. BASKET DETECTION
+  // ==================================
+
+  if (!rimHit && !hoopPassed) {
+    const crossedHoop =
+      direction > 0
+        ? previousX < hoop.x && ball.x >= hoop.x
+        : previousX > hoop.x && ball.x <= hoop.x;
+
+    if (crossedHoop) {
+      const fraction =
+        (hoop.x - previousX) /
+        (ball.x - previousX || 1);
+
+      const crossY =
+        previousY + (ball.y - previousY) * fraction;
+
+      const descending = ball.vy > 0;
+
+      // A wider but still controlled scoring window.
+      const basketTop = hoop.y + 8;
+      const basketBottom = hoop.y + 35;
+
+      const cleanBasket =
+        descending &&
+        crossY >= basketTop &&
+        crossY <= basketBottom;
+
+      if (cleanBasket) {
+        makeBasket();
+        return;
+      }
     }
   }
 
-  // Backboard collision. Use the ball's current direction so it works on either end.
+  // ==================================
+  // 3. BACKBOARD COLLISION
+  // ==================================
+
   const boardX = targetSide === 'right' ? 818 : 72;
   const boardY = hoop.y - 57;
+
   const boardLeft = boardX - 5;
   const movingTowardBoard = ball.vx * direction > 0;
-  if (movingTowardBoard && circleRectCollision(ball.x, ball.y, BALL_R, boardLeft, boardY, 10, 78)) {
-    ball.x = targetSide === 'right' ? boardLeft - BALL_R - 1 : boardLeft + 10 + BALL_R + 1;
-    ball.vx = -Math.max(180, Math.abs(ball.vx) * 0.82);
-    if (targetSide === 'left') ball.vx = Math.max(180, Math.abs(ball.vx) * 0.82);
-    ball.vy = ball.y < hoop.y ? Math.min(ball.vy, -175) : Math.max(ball.vy, 175);
+
+  if (
+    movingTowardBoard &&
+    circleRectCollision(
+      ball.x,
+      ball.y,
+      BALL_R,
+      boardLeft,
+      boardY,
+      10,
+      78
+    )
+  ) {
+    if (targetSide === 'right') {
+      ball.x = boardLeft - BALL_R - 1;
+    } else {
+      ball.x = boardLeft + 10 + BALL_R + 1;
+    }
+
+    // Always bounce away from the backboard.
+    ball.vx = -direction *
+      Math.max(220, Math.abs(ball.vx) * 0.85);
+
+    // Add a little vertical rebound.
+    if (ball.y < hoop.y) {
+      ball.vy = Math.min(ball.vy, -220);
+    } else {
+      ball.vy = Math.max(ball.vy, 180);
+    }
+
     hoopPassed = true;
+
     showToast('BACKBOARD REBOUND');
   }
 
-  // Court side walls also keep the ball in play.
+  // ==================================
+  // 4. SIDE WALL COLLISION
+  // ==================================
+
   if (ball.x - BALL_R < 24) {
     ball.x = 24 + BALL_R;
     ball.vx = Math.abs(ball.vx) * 0.84;
-  } else if (ball.x + BALL_R > W - 24) {
+  }
+
+  if (ball.x + BALL_R > W - 24) {
     ball.x = W - 24 - BALL_R;
     ball.vx = -Math.abs(ball.vx) * 0.84;
   }
 
-  // The floor is a trampoline-like surface: every landing bounces the ball back up.
+  // ==================================
+  // 5. FLOOR BOUNCE
+  // ==================================
+
   if (ball.y + BALL_R >= FLOOR) {
     ball.y = FLOOR - BALL_R;
+
     if (ball.vy > 0) {
-      ball.vy = -Math.max(300, Math.min(560, ball.vy * 0.78));
-      // Preserve horizontal movement so the player can keep timing boosts.
+      ball.vy = -Math.max(
+        300,
+        Math.min(560, ball.vy * 0.78)
+      );
+
       showToast('FLOOR BOUNCE');
     }
   }
+
   updateHUD();
 }
 function drawBackground() {
