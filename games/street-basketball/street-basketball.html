@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Street Basketball | RRDDGames</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+:root{--bg:#070d19;--panel:#0d1b2e;--panel2:#10263d;--cyan:#28dcff;--cyanLight:#83edff;--muted:#91a9c0;--border:#16718e;--orange:#ff9d52}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:#fff;font-family:Inter,sans-serif}
+header{text-align:center;padding:20px;background:#050c18;border-bottom:1px solid #16435c;position:relative}
+.logo{display:inline-block;padding:11px 25px;border:1px solid var(--cyan);border-radius:8px;color:var(--cyanLight);font:800 20px Orbitron,sans-serif;letter-spacing:2px;box-shadow:0 0 15px #087da8}
+.back{position:absolute;left:24px;top:31px;color:var(--muted);font-size:13px;text-decoration:none}
+.back:hover{color:var(--cyanLight)}
+main{width:min(1000px,94%);margin:32px auto 45px}
+.eyebrow{color:var(--cyan);font:700 10px Orbitron,sans-serif;letter-spacing:3px;margin-bottom:9px}
+h1{font:800 clamp(25px,4vw,34px) Orbitron,sans-serif;margin:0 0 8px;letter-spacing:1px}
+.subtitle{color:var(--muted);font-size:13px;line-height:1.7;margin:0 0 22px}
+.panel{background:linear-gradient(145deg,#10243a,#0a1728);border:1px solid #17617c;border-radius:13px;box-shadow:0 0 22px #062b40}
+.menu-hero{padding:24px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;gap:20px}
+.hero-copy{max-width:620px}
+.hero-mark{font-size:52px;filter:drop-shadow(0 0 12px rgba(255,157,82,.7));padding:10px 24px}
+.pill{display:inline-block;padding:6px 10px;border-radius:20px;border:1px solid #17617c;color:var(--cyanLight);font:700 9px Orbitron,sans-serif;letter-spacing:1px;margin-bottom:12px}
+.menu-stats{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 20px}
+.stat-chip{padding:9px 13px;background:#0c1c2d;border:1px solid #1c455d;border-radius:8px;color:var(--muted);font:600 10px Orbitron,sans-serif}
+.stat-chip strong{color:var(--cyanLight);margin-left:6px;font-size:13px}
+.shop{padding:20px;margin-bottom:20px}
+.shop-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:15px}
+.shop-head h2{margin:0 0 5px;font:700 17px Orbitron,sans-serif}
+.shop-head p{margin:0;color:var(--muted);font-size:11px;line-height:1.6}
+.shop-coins{white-space:nowrap;color:#ffd166;font:700 11px Orbitron,sans-serif}
+.shop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ball-card{border:1px solid #29465e;border-radius:10px;background:#091728;padding:13px 10px;min-width:0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;transition:.15s}
+.ball-card.equipped{border-color:var(--cyan);background:#103148;box-shadow:0 0 14px rgba(40,220,255,.17)}
+.ball-card h3{font:700 10px Orbitron,sans-serif;margin:0;letter-spacing:.3px}
+.ball-card small{color:var(--muted);font-size:10px;min-height:14px}
+.ball-preview{width:45px;height:45px;border-radius:50%;position:relative;background:radial-gradient(circle at 32% 28%,#fff7d6 0 5%,var(--ball-color) 22%,var(--ball-dark) 100%);border:2px solid var(--ball-accent);box-shadow:0 0 13px var(--ball-glow),inset -5px -5px 9px rgba(0,0,0,.35)}
+.ball-preview:before,.ball-preview:after{content:"";position:absolute;inset:5px 13px;border:1.5px solid rgba(15,20,30,.75);border-radius:50%;transform:rotate(35deg)}
+.ball-preview:after{inset:13px 4px;border-left:0;border-right:0;transform:rotate(-32deg)}
+.ball-card button{width:100%;padding:8px 6px;font-size:10px}
+button{border:1px solid var(--cyan);border-radius:7px;background:#102c43;color:var(--cyanLight);cursor:pointer;font:600 12px Inter,sans-serif;padding:11px 17px;transition:background .15s,transform .15s}
+button:hover{background:#155273;transform:translateY(-1px)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.primary{background:var(--cyan);color:#071322;border-color:var(--cyan)}
+.primary:hover{background:#83edff}
+.secondary{border-color:#47647d;color:#c0d5e5;background:#14283b}
+.menu-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.howto{padding:16px 18px;color:var(--muted);font-size:12px;line-height:1.85}
+.howto strong{color:var(--cyanLight)}
+.hidden{display:none!important}
+.game-heading{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:14px}
+.game-heading .subtitle{margin:0}
+.game-container{position:relative;padding:14px;background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 0 25px #062b40}
+.scoreboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;padding:3px 3px 13px}
+.score-item{color:var(--muted);font:700 9px Orbitron,sans-serif;letter-spacing:.4px}
+.score-item span{display:block;margin-top:5px;color:var(--cyan);font-size:17px}
+canvas{display:block;width:100%;height:auto;border-radius:8px;background:#081629;touch-action:manipulation;cursor:pointer}
+.controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.hint{text-align:center;color:#7892aa;font-size:11px;line-height:1.6;margin:12px 0 0}
+.toast{position:absolute;left:50%;bottom:75px;transform:translate(-50%,8px);padding:10px 15px;border-radius:8px;background:rgba(5,20,34,.96);border:1px solid var(--cyan);box-shadow:0 0 16px rgba(40,220,255,.22);color:#c8f8ff;font:700 10px Orbitron,sans-serif;opacity:0;pointer-events:none;transition:.2s;white-space:nowrap;z-index:3}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+footer{text-align:center;padding:22px;color:#58758d;font:10px Orbitron,sans-serif;letter-spacing:2px}
+@media(max-width:650px){.back{position:static;display:block;margin-bottom:12px}.menu-hero{padding:18px}.hero-mark{font-size:38px;padding:5px}.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.scoreboard{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}.game-heading{align-items:flex-start;flex-direction:column}.game-container{padding:9px}.menu-actions button{flex:1}}
+</style>
+</head>
+<body>
+<header><a class="back" href="../../index.html">← All games</a><div class="logo">RRDDGames</div></header>
+<main>
+<section id="menuView">
+  <div class="panel menu-hero">
+    <div class="hero-copy">
+      <div class="eyebrow">RRDDGAMES ORIGINAL · ARCADE</div>
+      <h1>STREET BASKETBALL</h1>
+      <p class="subtitle">One ball. One hoop. Bounce off the rim, time your boosts and build the longest scoring streak.</p>
+      <span class="pill">TWO WAYS TO PLAY · ONE-TOUCH ARCADE</span>
+    </div>
+    <div class="hero-mark" aria-hidden="true">🏀</div>
+  </div>
+  <div class="menu-stats">
+    <div class="stat-chip">BEST SCORE <strong id="menuBest">0</strong></div>
+    <div class="stat-chip">YOUR COINS <strong id="menuCoins">0</strong></div>
+  </div>
+  <div class="menu-actions">
+    <button class="primary" id="timedStartBtn">3-MINUTE MODE</button>
+    <button class="secondary" id="infiniteStartBtn">INFINITE MODE</button>
+    <button class="secondary" id="shopFocusBtn">BALL SHOP ↓</button>
+  </div>
+  <section class="panel shop" id="ballShop">
+    <div class="shop-head">
+      <div><div class="eyebrow">COSMETIC COLLECTION</div><h2>BALL SHOP</h2><p>Earn 10 coins for every basket. Buy a new basketball look and equip it anytime.</p></div>
+      <div class="shop-coins">◈ <span id="shopCoins">0</span> COINS</div>
+    </div>
+    <div class="shop-grid" id="shopGrid" aria-label="Basketball appearances"></div>
+  </section>
+  <div class="panel howto">
+    <strong>HOW TO PLAY</strong><br>
+    Tap / click the court or press SPACE / ↑ to boost the ball upwards.<br>
+    The ball travels towards the hoop automatically. Tap any time to give it an upward boost. Score by passing down through the ring; the rim, backboard and floor all bounce the ball back into play.<br>
+    Hoops alternate between the right and left sides after every basket. The 3-Minute Mode is timed; Infinite Mode has no timer.
+  </div>
+</section>
+
+<section id="gameView" class="hidden">
+  <div class="game-heading">
+    <div><div class="eyebrow" id="modeLabel">3-MINUTE CHALLENGE</div><h1>STREET BASKETBALL</h1><p class="subtitle">Tap to boost the ball. Rebound off the rim, backboard and court floor.</p></div>
+    <button class="secondary" id="menuBtn">← MENU</button>
+  </div>
+  <div class="game-container">
+    <div class="scoreboard">
+      <div class="score-item">SCORE<span id="scoreText">0</span></div>
+      <div class="score-item">BEST<span id="bestText">0</span></div>
+      <div class="score-item">COINS<span id="coinsText">0</span></div>
+      <div class="score-item">TIME<span id="timeText">03:00</span></div>
+    </div>
+    <canvas id="game" width="900" height="520" aria-label="Street Basketball court. Tap to boost the ball."></canvas>
+    <div class="controls">
+      <button class="primary" id="pauseBtn">PAUSE</button>
+      <button class="secondary" id="restartBtn">RESTART</button>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <p class="hint">TAP / CLICK / SPACE / ARROW UP TO BOOST · RIM, BACKBOARD AND FLOOR ALL REBOUND</p>
+  </div>
+</section>
+</main>
+<footer>RRDDGAMES · PLAY BEYOND THE ORDINARY</footer>
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+const FLOOR = 466, BALL_R = 16;
+const menuView = document.getElementById('menuView');
+const gameView = document.getElementById('gameView');
+const scoreText = document.getElementById('scoreText');
+const bestText = document.getElementById('bestText');
+const coinsText = document.getElementById('coinsText');
+const timeText = document.getElementById('timeText');
+const modeLabel = document.getElementById('modeLabel');
+const menuBest = document.getElementById('menuBest');
+const menuCoins = document.getElementById('menuCoins');
+const shopCoins = document.getElementById('shopCoins');
+const shopGrid = document.getElementById('shopGrid');
+const toast = document.getElementById('toast');
+
+const STORAGE = {
+  coins: 'rrddStreetBasketballCoins',
+  best: 'rrddStreetBasketballBest',
+  timedBest: 'rrddStreetBasketballTimedBest',
+  infiniteBest: 'rrddStreetBasketballInfiniteBest',
+  unlocked: 'rrddStreetBasketballUnlockedBalls',
+  selected: 'rrddStreetBasketballSelectedBall'
+};
+
+const BALLS = [
+  {id:'classic',name:'CLASSIC ORANGE',color:'#ff9b45',dark:'#a83e13',accent:'#ffe0a8',glow:'#ff8b38',cost:0,pattern:'classic'},
+  {id:'cyber',name:'CYBER CYAN',color:'#42e5ff',dark:'#087caa',accent:'#d5fbff',glow:'#28dcff',cost:30,pattern:'cyber'},
+  {id:'plasma',name:'PLASMA VIOLET',color:'#c28aff',dark:'#6033a8',accent:'#f0ddff',glow:'#a46aff',cost:60,pattern:'plasma'},
+  {id:'solar',name:'SOLAR GOLD',color:'#ffd45d',dark:'#a66b16',accent:'#fff1ae',glow:'#ffc64a',cost:100,pattern:'solar'},
+  {id:'galaxy',name:'GALAXY',color:'#6277ff',dark:'#171c59',accent:'#d8e0ff',glow:'#697bff',cost:150,pattern:'galaxy'},
+  {id:'inferno',name:'INFERNO',color:'#ff626f',dark:'#9d1839',accent:'#ffe0d6',glow:'#ff536e',cost:200,pattern:'inferno'}
+];
+
+let coins = 0;
+let best = 0;
+let timedBest = 0;
+let infiniteBest = 0;
+let gameMode = 'timed';
+let timeRemaining = 180;
+let unlockedBalls = ['classic'];
+let selectedBallId = 'classic';
+let state = 'menu'; // menu, running, paused, over
+let score = 0;
+let targetSide = 'right';
+let elapsed = 0;
+let hoopPassed = false;
+let hoop = {x:748,y:300,baseY:300,phase:0,amplitude:35,frequency:1};
+let ball = {x:110,y:FLOOR-BALL_R,vx:0,vy:0,launched:false};
+let lastTime = 0;
+let animationId = null;
+let basketFlash = 0;
+let toastTimer = null;
+
+function safeRead(key, fallback) {
+  try { const raw = localStorage.getItem(key); return raw === null ? fallback : raw; }
+  catch (error) { return fallback; }
+}
+function safeWrite(key, value) { try { localStorage.setItem(key, value); } catch (error) {} }
+function loadProgress() {
+  coins = Math.max(0, Number(safeRead(STORAGE.coins, '0')) || 0);
+  best = Math.max(0, Number(safeRead(STORAGE.best, '0')) || 0);
+  timedBest = Math.max(0, Number(safeRead(STORAGE.timedBest, String(best))) || 0);
+  infiniteBest = Math.max(0, Number(safeRead(STORAGE.infiniteBest, String(best))) || 0);
+  try {
+    const parsed = JSON.parse(safeRead(STORAGE.unlocked, '["classic"]'));
+    if (Array.isArray(parsed)) unlockedBalls = ['classic', ...parsed.filter(id => BALLS.some(ballSkin => ballSkin.id === id))];
+    unlockedBalls = [...new Set(unlockedBalls)];
+  } catch (error) { unlockedBalls = ['classic']; }
+  const savedSelected = safeRead(STORAGE.selected, 'classic');
+  if (unlockedBalls.includes(savedSelected)) selectedBallId = savedSelected;
+  updateWalletUI();
+  renderShop();
+}
+function saveProgress() {
+  safeWrite(STORAGE.coins, String(coins));
+  safeWrite(STORAGE.best, String(Math.max(timedBest, infiniteBest, best)));
+  safeWrite(STORAGE.timedBest, String(timedBest));
+  safeWrite(STORAGE.infiniteBest, String(infiniteBest));
+  safeWrite(STORAGE.unlocked, JSON.stringify(unlockedBalls));
+  safeWrite(STORAGE.selected, selectedBallId);
+}
+function updateWalletUI() {
+  menuCoins.textContent = coins;
+  shopCoins.textContent = coins;
+  menuBest.textContent = Math.max(timedBest, infiniteBest, best);
+  if (coinsText) coinsText.textContent = coins;
+  if (bestText) bestText.textContent = best;
+}
+function renderShop() {
+  shopGrid.innerHTML = '';
+  for (const item of BALLS) {
+    const owned = unlockedBalls.includes(item.id);
+    const equipped = selectedBallId === item.id;
+    const card = document.createElement('div');
+    card.className = `ball-card${equipped ? ' equipped' : ''}`;
+    const preview = document.createElement('div');
+    preview.className = 'ball-preview';
+    preview.style.setProperty('--ball-color', item.color);
+    preview.style.setProperty('--ball-dark', item.dark);
+    preview.style.setProperty('--ball-accent', item.accent);
+    preview.style.setProperty('--ball-glow', item.glow);
+    const name = document.createElement('h3'); name.textContent = item.name;
+    const stateLabel = document.createElement('small');
+    stateLabel.textContent = equipped ? '✓ EQUIPPED' : owned ? 'OWNED · READY' : `${item.cost} COINS`;
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.textContent = equipped ? 'EQUIPPED' : owned ? 'EQUIP' : `BUY · ${item.cost}`;
+    action.disabled = equipped || (!owned && coins < item.cost);
+    action.addEventListener('click', () => {
+      if (unlockedBalls.includes(item.id)) {
+        selectedBallId = item.id;
+        saveProgress(); renderShop();
+        showToast(`${item.name} EQUIPPED`);
+      } else if (coins >= item.cost) {
+        coins -= item.cost;
+        unlockedBalls.push(item.id);
+        selectedBallId = item.id;
+        saveProgress(); updateWalletUI(); renderShop();
+        showToast(`${item.name} UNLOCKED!`);
+      }
+    });
+    card.append(preview,name,stateLabel,action);
+    shopGrid.appendChild(card);
+  }
+}
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 1700);
+}
+function stopLoop() {
+  if (animationId !== null) cancelAnimationFrame(animationId);
+  animationId = null;
+}
+function resetBall() {
+  const startX = targetSide === 'right' ? 110 : W - 110;
+  ball = {x:startX,y:FLOOR-BALL_R,vx:0,vy:0,launched:false};
+  hoopPassed = false;
+}
+function configureHoop() {
+  targetSide = targetSide === 'right' ? 'left' : 'right';
+  hoop.x = targetSide === 'right' ? 748 : 152;
+  hoop.baseY = 305;
+  hoop.phase = Math.random() * Math.PI * 2;
+  hoop.amplitude = Math.min(42 + score * 1.8, 112);
+  hoop.frequency = 0.9 + Math.min(score * 0.025, 1.25);
+  resetBall();
+}
+function currentModeBest() {
+  return gameMode === 'timed' ? timedBest : infiniteBest;
+}
+function updateModeBest() {
+  if (gameMode === 'timed') timedBest = Math.max(timedBest, score);
+  else infiniteBest = Math.max(infiniteBest, score);
+  best = Math.max(timedBest, infiniteBest);
+}
+function startGame(mode = 'timed') {
+  stopLoop();
+  gameMode = mode;
+  score = 0;
+  elapsed = 0;
+  timeRemaining = 180;
+  basketFlash = 0;
+  targetSide = 'right';
+  best = currentModeBest();
+  hoop = {x:748,y:305,baseY:305,phase:Math.random()*Math.PI*2,amplitude:42,frequency:0.9};
+  resetBall();
+  state = 'running';
+  menuView.classList.add('hidden');
+  gameView.classList.remove('hidden');
+  document.getElementById('pauseBtn').textContent = 'PAUSE';
+  modeLabel.textContent = gameMode === 'timed' ? '3-MINUTE CHALLENGE' : 'INFINITE MODE';
+  updateHUD();
+  lastTime = performance.now();
+  animationId = requestAnimationFrame(loop);
+  draw();
+}
+function formatTime(seconds) {
+  const total = Math.max(0, Math.ceil(seconds));
+  const minutes = Math.floor(total / 60);
+  const remainder = total % 60;
+  return `${String(minutes).padStart(2,'0')}:${String(remainder).padStart(2,'0')}`;
+}
+function updateHUD() {
+  scoreText.textContent = score;
+  bestText.textContent = currentModeBest();
+  coinsText.textContent = coins;
+  timeText.textContent = gameMode === 'timed' ? formatTime(timeRemaining) : '∞';
+}
+function endGame(reason) {
+  if (state === 'over') return;
+  state = 'over';
+  updateModeBest();
+  saveProgress(); updateWalletUI(); updateHUD();
+  showToast(reason || 'RUN FINISHED');
+  draw();
+}
+function makeBasket() {
+  score++;
+  coins += 10;
+  updateModeBest();
+  saveProgress(); updateWalletUI(); updateHUD();
+  basketFlash = 0.55;
+  showToast('+1 POINT  ·  +10 COINS');
+  configureHoop();
+}
+function boostBall() {
+  if (state !== 'running') return;
+  // Every tap gives a clear upward impulse, even while the ball is already moving.
+  ball.launched = true;
+  const direction = targetSide === 'right' ? 1 : -1;
+  if (Math.abs(ball.vx) < 40) ball.vx = direction * (285 + Math.min(score * 3, 100));
+  else if (ball.vx * direction < 0) ball.vx = direction * Math.max(220, Math.abs(ball.vx));
+  ball.vy = Math.min(ball.vy, 0) - 285;
+  ball.vy = Math.max(-650, ball.vy);
+}
+function circleRectCollision(cx, cy, radius, rx, ry, rw, rh) {
+  const nearestX = Math.max(rx, Math.min(cx, rx + rw));
+  const nearestY = Math.max(ry, Math.min(cy, ry + rh));
+  const dx = cx - nearestX;
+  const dy = cy - nearestY;
+  return dx * dx + dy * dy <= radius * radius;
+}
+function reboundFromRim(direction, crossY) {
+  // Reverse horizontal travel and kick the ball away from the hoop.
+  ball.x = hoop.x - direction * (BALL_R + 5);
+  ball.vx = -direction * Math.max(190, Math.abs(ball.vx) * 0.78);
+  ball.vy = crossY < hoop.y ? -Math.max(210, Math.abs(ball.vy) * 0.5) : Math.max(190, Math.abs(ball.vy) * 0.42);
+  hoopPassed = true;
+  showToast('RIM REBOUND');
+}
+function update(dt) {
+  elapsed += dt;
+  basketFlash = Math.max(0, basketFlash - dt);
+  hoop.y = hoop.baseY + Math.sin(elapsed * hoop.frequency + hoop.phase) * hoop.amplitude;
+
+  if (gameMode === 'timed') {
+    timeRemaining = Math.max(0, timeRemaining - dt);
+    if (timeRemaining <= 0) {
+      updateHUD();
+      endGame('TIME UP');
+      return;
+    }
+  }
+
+  if (!ball.launched) { updateHUD(); return; }
+
+  const previousX = ball.x;
+  const previousY = ball.y;
+  ball.x += ball.vx * dt;
+  ball.vy += 980 * dt;
+  ball.y += ball.vy * dt;
+
+  const direction = targetSide === 'right' ? 1 : -1;
+  const crossedHoop = !hoopPassed && (direction > 0
+    ? previousX < hoop.x && ball.x >= hoop.x
+    : previousX > hoop.x && ball.x <= hoop.x);
+
+  if (crossedHoop) {
+    const fraction = (hoop.x - previousX) / (ball.x - previousX || 1);
+    const crossY = previousY + (ball.y - previousY) * fraction;
+    const descending = ball.vy > 0;
+    // A clean basket passes below the rim plane and through the net opening.
+    const cleanBasket = descending && crossY >= hoop.y + 7 && crossY <= hoop.y + 31;
+    if (cleanBasket) {
+      makeBasket();
+      return;
+    }
+    // Contact near the metal rim produces a visible rebound rather than a miss/death.
+    if (Math.abs(crossY - hoop.y) <= BALL_R + 13) {
+      reboundFromRim(direction, crossY);
+    } else {
+      hoopPassed = true;
+    }
+  }
+
+  // Backboard collision. Use the ball's current direction so it works on either end.
+  const boardX = targetSide === 'right' ? 818 : 72;
+  const boardY = hoop.y - 57;
+  const boardLeft = boardX - 5;
+  const movingTowardBoard = ball.vx * direction > 0;
+  if (movingTowardBoard && circleRectCollision(ball.x, ball.y, BALL_R, boardLeft, boardY, 10, 78)) {
+    ball.x = targetSide === 'right' ? boardLeft - BALL_R - 1 : boardLeft + 10 + BALL_R + 1;
+    ball.vx = -Math.max(180, Math.abs(ball.vx) * 0.82);
+    if (targetSide === 'left') ball.vx = Math.max(180, Math.abs(ball.vx) * 0.82);
+    ball.vy = ball.y < hoop.y ? Math.min(ball.vy, -175) : Math.max(ball.vy, 175);
+    hoopPassed = true;
+    showToast('BACKBOARD REBOUND');
+  }
+
+  // Court side walls also keep the ball in play.
+  if (ball.x - BALL_R < 24) {
+    ball.x = 24 + BALL_R;
+    ball.vx = Math.abs(ball.vx) * 0.84;
+  } else if (ball.x + BALL_R > W - 24) {
+    ball.x = W - 24 - BALL_R;
+    ball.vx = -Math.abs(ball.vx) * 0.84;
+  }
+
+  // The floor is a trampoline-like surface: every landing bounces the ball back up.
+  if (ball.y + BALL_R >= FLOOR) {
+    ball.y = FLOOR - BALL_R;
+    if (ball.vy > 0) {
+      ball.vy = -Math.max(300, Math.min(560, ball.vy * 0.78));
+      // Preserve horizontal movement so the player can keep timing boosts.
+      showToast('FLOOR BOUNCE');
+    }
+  }
+  updateHUD();
+}
+function drawBackground() {
+  const gradient = ctx.createLinearGradient(0,0,0,H);
+  gradient.addColorStop(0,'#071629'); gradient.addColorStop(1,'#101e34');
+  ctx.fillStyle = gradient; ctx.fillRect(0,0,W,H);
+  // Distant city lights
+  for (let i=0;i<26;i++) {
+    const x = i*37+8, height = 45+(i*29%95);
+    ctx.fillStyle = i%3===0 ? 'rgba(40,220,255,.11)' : 'rgba(160,190,220,.07)';
+    ctx.fillRect(x,FLOOR-height,22,height);
+    for (let wy=FLOOR-height+12;wy<FLOOR-10;wy+=18) {
+      ctx.fillStyle='rgba(40,220,255,.22)'; ctx.fillRect(x+6,wy,3,4); ctx.fillRect(x+14,wy,3,4);
+    }
+  }
+  // Court floor
+  ctx.fillStyle='#111e31'; ctx.fillRect(0,FLOOR,W,H-FLOOR);
+  ctx.strokeStyle='rgba(40,220,255,.6)'; ctx.lineWidth=3; ctx.shadowColor='#28dcff'; ctx.shadowBlur=12;
+  ctx.beginPath(); ctx.moveTo(0,FLOOR); ctx.lineTo(W,FLOOR); ctx.stroke(); ctx.shadowBlur=0;
+  ctx.strokeStyle='rgba(40,220,255,.18)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(W/2,FLOOR); ctx.lineTo(W/2,H); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(W/2,FLOOR+35,110,28,0,0,Math.PI*2); ctx.stroke();
+  // Subtle scan lines
+  ctx.strokeStyle='rgba(255,255,255,.025)'; ctx.lineWidth=1;
+  for(let y=20;y<FLOOR;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+}
+function drawHoop() {
+  const right = targetSide === 'right';
+  const boardX = right ? 818 : 72;
+  const poleX = right ? 844 : 56;
+  ctx.save();
+  // Pole and base
+  ctx.strokeStyle='#8ca8bf'; ctx.lineWidth=7; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(poleX,hoop.y+18); ctx.lineTo(poleX,FLOOR); ctx.stroke();
+  ctx.fillStyle='#36516b'; ctx.fillRect(poleX-18,FLOOR-7,36,7);
+  // Backboard
+  ctx.shadowColor='#28dcff'; ctx.shadowBlur=12;
+  ctx.fillStyle='rgba(28,72,99,.78)'; ctx.strokeStyle='#91dff3'; ctx.lineWidth=4;
+  ctx.fillRect(boardX-5,hoop.y-57,10,78); ctx.strokeRect(boardX-5,hoop.y-57,10,78);
+  ctx.shadowBlur=0;
+  // Support arm
+  ctx.strokeStyle='#9fc0d4'; ctx.lineWidth=5;
+  ctx.beginPath(); ctx.moveTo(boardX,hoop.y-7); ctx.lineTo(right?hoop.x+26:hoop.x-26,hoop.y-7); ctx.stroke();
+  // Net
+  ctx.strokeStyle='rgba(210,235,245,.78)'; ctx.lineWidth=1.6;
+  for(let i=-3;i<=3;i++){
+    const startX=hoop.x+i*9;
+    const endX=hoop.x+i*5;
+    ctx.beginPath(); ctx.moveTo(startX,hoop.y+3); ctx.lineTo(endX,hoop.y+40); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(hoop.x-28,hoop.y+3); ctx.lineTo(hoop.x+28,hoop.y+3); ctx.stroke();
+  // Rim
+  ctx.shadowColor='#ff9d52'; ctx.shadowBlur=18; ctx.strokeStyle='#ff9d52'; ctx.lineWidth=7;
+  ctx.beginPath(); ctx.ellipse(hoop.x,hoop.y,35,9,0,0,Math.PI*2); ctx.stroke();
+  ctx.shadowBlur=0;
+  ctx.restore();
+}
+function drawBall() {
+  const skin = BALLS.find(item=>item.id===selectedBallId) || BALLS[0];
+  const x=ball.x,y=ball.y,r=BALL_R;
+  ctx.save();
+  ctx.shadowColor=skin.glow; ctx.shadowBlur=18;
+  const gradient=ctx.createRadialGradient(x-r*.35,y-r*.42,2,x,y,r*1.25);
+  gradient.addColorStop(0,skin.accent); gradient.addColorStop(.28,skin.color); gradient.addColorStop(1,skin.dark);
+  ctx.fillStyle=gradient; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+  ctx.shadowBlur=0; ctx.strokeStyle='rgba(20,22,28,.88)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(x,y,r*.94,-1.12,1.12); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x,y,r*.94,Math.PI-1.12,Math.PI+1.12); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x-r*.93,y); ctx.quadraticCurveTo(x,y-r*.25,x+r*.93,y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x-r*.72,y-r*.58); ctx.quadraticCurveTo(x,y+r*.15,x+r*.72,y+r*.58); ctx.stroke();
+  if(skin.pattern==='galaxy'){
+    ctx.fillStyle='#fff'; for(let i=0;i<5;i++){const a=i*2.4;ctx.fillRect(x+Math.cos(a)*r*.55,y+Math.sin(a)*r*.55,2,2);}
+  }
+  if(skin.pattern==='inferno'){
+    ctx.strokeStyle='rgba(255,245,220,.85)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,r*.58,-.7,.7);ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawOverlay(title,subtitle) {
+  ctx.save(); ctx.fillStyle='rgba(3,10,22,.72)';ctx.fillRect(0,0,W,H);
+  ctx.textAlign='center';ctx.shadowColor='#28dcff';ctx.shadowBlur=18;ctx.fillStyle='#fff';ctx.font='800 36px Orbitron';ctx.fillText(title,W/2,H/2-12);
+  ctx.shadowBlur=0;ctx.fillStyle='#b6d5e5';ctx.font='600 15px Inter';ctx.fillText(subtitle,W/2,H/2+23);ctx.restore();
+}
+function draw() {
+  drawBackground(); drawHoop();
+  if(ball.launched){
+    const trailX=ball.x-(targetSide==='right'?1:-1)*24;
+    ctx.fillStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.arc(trailX,ball.y+5,8,0,Math.PI*2);ctx.fill();
+  }
+  drawBall();
+  if(!ball.launched && state==='running'){
+    ctx.textAlign='center';ctx.fillStyle='#c4e5f1';ctx.font='700 12px Orbitron';
+    ctx.fillText('TAP TO SHOOT',ball.x,ball.y-34);
+  }
+  if(basketFlash>0){ctx.fillStyle=`rgba(40,220,255,${basketFlash*.16})`;ctx.fillRect(0,0,W,H);}
+  if(state==='paused') drawOverlay('PAUSED','Press P or RESUME to continue');
+  if(state==='over') drawOverlay(gameMode==='timed' && timeRemaining<=0 ? 'TIME UP' : 'RUN OVER',`Final score: ${score}  ·  Tap RESTART to play again`);
+}
+function loop(now) {
+  animationId=null;
+  if(state!=='running') return;
+  const dt=Math.min((now-lastTime)/1000,.035); lastTime=now;
+  update(dt); draw();
+  if(state==='running') animationId=requestAnimationFrame(loop);
+}
+function pauseGame() {
+  if(state==='running'){
+    state='paused';stopLoop();document.getElementById('pauseBtn').textContent='RESUME';draw();
+  }else if(state==='paused'){
+    state='running';document.getElementById('pauseBtn').textContent='PAUSE';lastTime=performance.now();animationId=requestAnimationFrame(loop);
+  }
+}
+function showMenu() {
+  stopLoop();state='menu';gameView.classList.add('hidden');menuView.classList.remove('hidden');
+  updateWalletUI();renderShop();
+}
+
+document.getElementById('timedStartBtn').addEventListener('click',()=>startGame('timed'));
+document.getElementById('infiniteStartBtn').addEventListener('click',()=>startGame('infinite'));
+document.getElementById('restartBtn').addEventListener('click',()=>startGame(gameMode));
+document.getElementById('menuBtn').addEventListener('click',showMenu);
+document.getElementById('pauseBtn').addEventListener('click',pauseGame);
+document.getElementById('shopFocusBtn').addEventListener('click',()=>document.getElementById('ballShop').scrollIntoView({behavior:'smooth',block:'center'}));
+canvas.addEventListener('pointerdown',event=>{event.preventDefault();boostBall();});
+canvas.addEventListener('contextmenu',event=>event.preventDefault());
+window.addEventListener('keydown',event=>{
+  if(['Space','ArrowUp','KeyW'].includes(event.code)){
+    if(state==='running'){event.preventDefault();boostBall();}
+  }
+  if(event.code==='KeyP')pauseGame();
+});
+
+loadProgress();
+</script>
+</body>
+</html>
