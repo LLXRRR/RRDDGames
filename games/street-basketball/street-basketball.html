@@ -55,6 +55,11 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none}
 .scoreboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;padding:3px 3px 13px}
 .score-item{color:var(--muted);font:700 9px Orbitron,sans-serif;letter-spacing:.4px}
 .score-item span{display:block;margin-top:5px;color:var(--cyan);font-size:17px}
+.score-item span{transform-origin:left center}
+.score-item span.score-pop{animation:score-number-pop .48s cubic-bezier(.18,.8,.25,1)}
+.score-item span.coin-pop{animation:coin-number-pop .48s cubic-bezier(.18,.8,.25,1)}
+@keyframes score-number-pop{0%{transform:scale(1);color:var(--cyan);text-shadow:none}38%{transform:scale(1.55);color:#fff;text-shadow:0 0 18px var(--cyan),0 0 30px var(--cyan)}100%{transform:scale(1);color:var(--cyan);text-shadow:none}}
+@keyframes coin-number-pop{0%{transform:scale(1);color:var(--cyan);text-shadow:none}38%{transform:scale(1.4);color:#ffe29a;text-shadow:0 0 16px #ffb347}100%{transform:scale(1);color:var(--cyan);text-shadow:none}}
 canvas{display:block;width:100%;height:auto;border-radius:8px;background:#081629;touch-action:manipulation;cursor:pointer}
 .controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}
 .hint{text-align:center;color:#7892aa;font-size:11px;line-height:1.6;margin:12px 0 0}
@@ -195,6 +200,8 @@ let ball = {x:110,y:FLOOR-BALL_R,vx:0,vy:0,launched:false};
 let lastTime = 0;
 let animationId = null;
 let basketFlash = 0;
+let ballRotation = 0;
+let scoreEffects = [];
 let toastTimer = null;
 
 function safeRead(key, fallback) {
@@ -353,6 +360,8 @@ function startGame(mode = 'timed') {
   elapsed = 0;
   timeRemaining = 180;
   basketFlash = 0;
+  ballRotation = 0;
+  scoreEffects = [];
   targetSide = 'right';
   best = currentModeBest();
   hoop = {
@@ -401,9 +410,145 @@ function endGame(reason) {
   draw();
 }
 
+function triggerScoreAnimation(x, y) {
+  const colors = ['#28dcff', '#83edff', '#ff9d52', '#ffffff', '#ffd166'];
+  const particles = [];
+  const particleCount = 20;
+
+  for (let i = 0; i < particleCount; i++) {
+    const angle = (Math.PI * 2 * i / particleCount) + (Math.random() - 0.5) * 0.28;
+    const speed = 85 + Math.random() * 155;
+    particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 35,
+      life: 0.78 + Math.random() * 0.18,
+      maxLife: 0.96,
+      size: 2 + Math.random() * 2.6,
+      color: colors[i % colors.length]
+    });
+  }
+
+  // Keep the scoring hoop visible for a moment as a fading, bouncing net ghost.
+  scoreEffects.push({ x, y, age: 0, duration: 1.05, particles });
+
+  // Restart the HUD pulse cleanly if baskets happen in quick succession.
+  scoreText.classList.remove('score-pop');
+  coinsText.classList.remove('coin-pop');
+  void scoreText.offsetWidth;
+  scoreText.classList.add('score-pop');
+  coinsText.classList.add('coin-pop');
+}
+
+function updateScoreAnimations(dt) {
+  for (const effect of scoreEffects) {
+    effect.age += dt;
+
+    for (const particle of effect.particles) {
+      if (particle.life <= 0) continue;
+      particle.x += particle.vx * dt;
+      particle.y += particle.vy * dt;
+      particle.vy += 250 * dt;
+      particle.vx *= Math.exp(-1.8 * dt);
+      particle.life -= dt;
+    }
+  }
+
+  scoreEffects = scoreEffects.filter(effect => effect.age < effect.duration);
+}
+
+function drawScoreAnimations() {
+  for (const effect of scoreEffects) {
+    const progress = Math.min(1, effect.age / effect.duration);
+    const fade = 1 - progress;
+
+    // A brief, fading outline and flexible net show the scored basket.
+    const netFade = Math.max(0, 1 - effect.age / 0.52);
+    if (netFade > 0) {
+      const bounce = Math.sin(effect.age * 25) * 8 * netFade;
+      ctx.save();
+      ctx.globalAlpha = netFade * 0.72;
+      ctx.strokeStyle = '#ffb36e';
+      ctx.lineWidth = 5;
+      ctx.shadowColor = '#ff9d52';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.ellipse(effect.x, effect.y, RIM_HALF_WIDTH, 9, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      ctx.strokeStyle = '#b9f5ff';
+      ctx.lineWidth = 1.7;
+      for (let i = -3; i <= 3; i++) {
+        const startX = effect.x + i * 9;
+        const endX = effect.x + i * 5;
+        const strandBounce = bounce * (1 - Math.abs(i) * 0.12);
+        ctx.beginPath();
+        ctx.moveTo(startX, effect.y + 3);
+        ctx.quadraticCurveTo(
+          (startX + endX) / 2 + strandBounce * 0.45,
+          effect.y + 22 + strandBounce,
+          endX,
+          effect.y + 40 + strandBounce * 0.35
+        );
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Expanding cyan scoring ring.
+    ctx.save();
+    ctx.globalAlpha = fade * 0.8;
+    ctx.strokeStyle = '#28dcff';
+    ctx.lineWidth = Math.max(1, 4 * fade);
+    ctx.shadowColor = '#28dcff';
+    ctx.shadowBlur = 15;
+    ctx.beginPath();
+    ctx.arc(effect.x, effect.y + 12, 12 + progress * 54, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Particle burst.
+    for (const particle of effect.particles) {
+      if (particle.life <= 0) continue;
+      const alpha = Math.max(0, particle.life / particle.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = particle.color;
+      ctx.shadowColor = particle.color;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(particle.x, particle.y, particle.size * (0.55 + alpha * 0.45), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Floating score text.
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - effect.age / 0.9);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = '#28dcff';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 25px Orbitron';
+    ctx.fillText('+1', effect.x, effect.y - 30 - effect.age * 48);
+    ctx.shadowBlur = 9;
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '700 10px Orbitron';
+    ctx.fillText('+10 COINS', effect.x, effect.y - 10 - effect.age * 48);
+    ctx.restore();
+  }
+}
+
 function makeBasket() {
+  const scoredHoopX = hoop.x;
+  const scoredHoopY = hoop.y;
+
   score++;
   coins += 10;
+  triggerScoreAnimation(scoredHoopX, scoredHoopY);
   updateModeBest();
   saveProgress();
   updateWalletUI();
@@ -659,6 +804,10 @@ function isOnScoringTrajectory() {
 function update(dt) {
   elapsed += dt;
   basketFlash = Math.max(0, basketFlash - dt);
+  updateScoreAnimations(dt);
+
+  // The seams rotate in the direction of travel; faster horizontal movement spins faster.
+  ballRotation += (ball.vx / BALL_R) * dt * 0.38;
 
   const previousHoopYForFrame = hoop.y;
   const nextHoopY = hoop.baseY +
@@ -914,49 +1063,54 @@ function drawBall() {
   const r = BALL_R;
 
   ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(ballRotation);
+
   ctx.shadowColor = skin.glow;
   ctx.shadowBlur = 18;
-  const gradient = ctx.createRadialGradient(x - r * 0.35, y - r * 0.42, 2, x, y, r * 1.25);
+  const gradient = ctx.createRadialGradient(-r * 0.35, -r * 0.42, 2, 0, 0, r * 1.25);
   gradient.addColorStop(0, skin.accent);
   gradient.addColorStop(0.28, skin.color);
   gradient.addColorStop(1, skin.dark);
   ctx.fillStyle = gradient;
   ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.fill();
 
+  // All seam lines are drawn around the local origin, so the entire ball spins together.
   ctx.shadowBlur = 0;
-  ctx.strokeStyle = 'rgba(20,22,28,.88)';
+  ctx.strokeStyle = 'rgba(20,22,28,.9)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(x, y, r * 0.94, -1.12, 1.12);
+  ctx.arc(0, 0, r * 0.94, -1.12, 1.12);
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(x, y, r * 0.94, Math.PI - 1.12, Math.PI + 1.12);
+  ctx.arc(0, 0, r * 0.94, Math.PI - 1.12, Math.PI + 1.12);
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(x - r * 0.93, y);
-  ctx.quadraticCurveTo(x, y - r * 0.25, x + r * 0.93, y);
+  ctx.moveTo(-r * 0.93, 0);
+  ctx.quadraticCurveTo(0, -r * 0.25, r * 0.93, 0);
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(x - r * 0.72, y - r * 0.58);
-  ctx.quadraticCurveTo(x, y + r * 0.15, x + r * 0.72, y + r * 0.58);
+  ctx.moveTo(-r * 0.72, -r * 0.58);
+  ctx.quadraticCurveTo(0, r * 0.15, r * 0.72, r * 0.58);
   ctx.stroke();
 
   if (skin.pattern === 'galaxy') {
     ctx.fillStyle = '#fff';
     for (let i = 0; i < 5; i++) {
       const angle = i * 2.4;
-      ctx.fillRect(x + Math.cos(angle) * r * 0.55, y + Math.sin(angle) * r * 0.55, 2, 2);
+      ctx.fillRect(Math.cos(angle) * r * 0.55, Math.sin(angle) * r * 0.55, 2, 2);
     }
   }
   if (skin.pattern === 'inferno') {
-    ctx.strokeStyle = 'rgba(255,245,220,.85)';
+    ctx.strokeStyle = 'rgba(255,245,220,.9)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(x, y, r * 0.58, -0.7, 0.7);
+    ctx.arc(0, 0, r * 0.58, -0.7, 0.7);
     ctx.stroke();
   }
+
   ctx.restore();
 }
 
@@ -992,6 +1146,7 @@ function draw() {
   }
 
   drawBall();
+  drawScoreAnimations();
 
   if (!ball.launched && state === 'running') {
     ctx.textAlign = 'center';
