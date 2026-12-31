@@ -50,7 +50,17 @@
   .stats { display: flex; align-items: center; flex-wrap: wrap; gap: 17px; }
   .stat { color: #9eb1cf; font-size: .78rem; font-weight: 700; letter-spacing: .06em; }
   .stat strong { color: white; font-size: 1rem; margin-left: 5px; }
-  .actions { display: flex; gap: 8px; }
+  .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .nav-button, .level-select {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 38px; border: 1px solid rgba(121, 215, 255, .25);
+    border-radius: 10px; padding: 8px 12px; color: #eafaff;
+    background: #172a49; font: inherit; font-size: .82rem; font-weight: 800;
+    text-decoration: none;
+  }
+  .nav-button:hover { background: #214469; }
+  .level-select { cursor: pointer; max-width: 190px; }
+  .level-select option { color: #17243d; background: #fff; }
   button {
     border: 1px solid rgba(121, 215, 255, .25); border-radius: 10px;
     padding: 9px 13px; color: #eafaff; background: #172a49;
@@ -60,6 +70,9 @@
   button:hover { background: #214469; transform: translateY(-1px); }
   button:active { transform: translateY(0); }
   #reset-button { background: #12617b; border-color: rgba(95, 226, 255, .4); }
+  #next-level-button { background: #26734f; border-color: rgba(117, 255, 183, .4); }
+  #sound-button[aria-pressed="false"] { color: #aabbd5; background: #111e35; }
+  button[hidden] { display: none !important; }
   .stage-wrap { position: relative; background: #8bd8ed; }
   canvas { display: block; width: 100%; height: auto; aspect-ratio: 5 / 3; touch-action: none; cursor: crosshair; }
   .message {
@@ -81,6 +94,8 @@
     .header-tag { display: none; }
     .toolbar { align-items: flex-start; flex-direction: column; }
     .stats { gap: 11px; }
+    .actions { width: 100%; }
+    .nav-button, .level-select { flex: 1 1 auto; }
     .footer { flex-direction: column; gap: 5px; }
     .message { top: 8px; font-size: .7rem; padding: 7px 10px; }
   }
@@ -100,12 +115,17 @@
   <main class="game-shell">
     <div class="toolbar">
       <div class="stats">
+        <div class="stat">LEVEL<strong id="level-number">1 / 5</strong></div>
         <div class="stat">TRUCKS LEFT<strong id="trucks-left">3</strong></div>
         <div class="stat">SCORE<strong id="score">0</strong></div>
         <div class="stat">HUNTERS<strong id="hunters-left">2</strong></div>
       </div>
       <div class="actions">
-        <button id="reset-button" type="button">↻ Restart level</button>
+        <a class="nav-button" href="../../index.html" aria-label="Back to the main games page">← Main Games</a>
+        <select class="level-select" id="level-select" aria-label="Choose an unlocked level"></select>
+        <button id="sound-button" type="button" aria-pressed="true" aria-label="Toggle sound effects">🔊 Sound On</button>
+        <button id="reset-button" type="button">↻ Restart</button>
+        <button id="next-level-button" type="button" hidden>Next level →</button>
       </div>
     </div>
     <div class="stage-wrap">
@@ -114,7 +134,7 @@
     </div>
     <div class="footer">
       <div><strong>HOW TO PLAY:</strong> Drag the truck back from the slingshot, aim, and let go.</div>
-      <div class="howto">Tip: Hit the wooden supports to topple the hunters' lookout!</div>
+      <div class="howto">The tower stays braced until your truck hits it. Aim for the wooden supports!</div>
     </div>
   </main>
 </div>
@@ -129,7 +149,11 @@
   const trucksEl = document.querySelector('#trucks-left');
   const scoreEl = document.querySelector('#score');
   const huntersEl = document.querySelector('#hunters-left');
+  const levelNumberEl = document.querySelector('#level-number');
+  const levelSelect = document.querySelector('#level-select');
   const resetButton = document.querySelector('#reset-button');
+  const nextLevelButton = document.querySelector('#next-level-button');
+  const soundButton = document.querySelector('#sound-button');
 
   if (!window.Matter) {
     messageEl.textContent = 'Physics library did not load. Check your internet connection and refresh.';
@@ -142,7 +166,139 @@
   const GROUND_Y = 548;
   const SLING = { x: 170, y: 405 };
   const MAX_PULL = 112;
-  const TOTAL_TRUCKS = 3;
+  const UNLOCK_STORAGE_KEY = 'rrddgames-angry-trucks-unlocked-level';
+
+  // Short, synthesized sound effects; no separate audio files are needed.
+  let soundEnabled = true;
+  let audioContext = null;
+  let lastImpactSoundAt = 0;
+
+  function ensureAudio() {
+    if (!soundEnabled) return null;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    if (!audioContext) audioContext = new AudioContextClass();
+    if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+    return audioContext;
+  }
+
+  function playTone(startFrequency, endFrequency, duration, type = 'sine', volume = 0.045, delay = 0) {
+    const audio = ensureAudio();
+    if (!audio) return;
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    const startAt = audio.currentTime + delay;
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(Math.max(20, startFrequency), startAt);
+    oscillator.frequency.exponentialRampToValueAtTime(Math.max(20, endFrequency), startAt + duration);
+    gain.gain.setValueAtTime(0.0001, startAt);
+    gain.gain.exponentialRampToValueAtTime(volume, startAt + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+    oscillator.start(startAt);
+    oscillator.stop(startAt + duration + 0.025);
+  }
+
+  function playSound(name) {
+    if (!soundEnabled) return;
+    if (name === 'launch') {
+      playTone(135, 430, 0.22, 'sawtooth', 0.045);
+      playTone(82, 48, 0.18, 'triangle', 0.035, 0.015);
+    } else if (name === 'wood') {
+      playTone(175, 72, 0.105, 'triangle', 0.035);
+    } else if (name === 'hunter') {
+      playTone(520, 920, 0.15, 'sine', 0.05);
+      playTone(900, 430, 0.24, 'triangle', 0.04, 0.12);
+    } else if (name === 'win') {
+      playTone(523, 523, 0.13, 'sine', 0.045);
+      playTone(659, 659, 0.13, 'sine', 0.045, 0.14);
+      playTone(784, 784, 0.24, 'sine', 0.05, 0.28);
+    } else if (name === 'lose') {
+      playTone(310, 150, 0.34, 'triangle', 0.045);
+    }
+  }
+
+  function updateSoundButton() {
+    soundButton.textContent = soundEnabled ? '🔊 Sound On' : '🔇 Sound Off';
+    soundButton.setAttribute('aria-pressed', String(soundEnabled));
+  }
+
+  // Each level adds more targets and a more complicated structure.
+  // Coordinates are measured on the 1000 x 600 game canvas.
+  const LEVELS = [
+    {
+      name: 'First Lookout', trucks: 3,
+      blocks: [
+        [720, 516, 205, 18], [635, 475, 18, 86], [805, 475, 18, 86],
+        [720, 431, 190, 18], [664, 386, 18, 80], [776, 386, 18, 80],
+        [720, 342, 145, 18], [720, 292, 18, 88], [720, 243, 115, 18]
+      ],
+      hunters: [[720, 404], [720, 314]]
+    },
+    {
+      name: 'Twin Trouble', trucks: 3,
+      blocks: [
+        [720, 516, 280, 18], [600, 475, 18, 86], [840, 475, 18, 86],
+        [720, 431, 255, 18], [635, 385, 18, 88], [805, 385, 18, 88],
+        [720, 338, 205, 18], [720, 288, 18, 82], [720, 240, 155, 18],
+        [675, 475, 18, 70], [765, 475, 18, 70]
+      ],
+      hunters: [[675, 404], [765, 404], [720, 310]]
+    },
+    {
+      name: 'Bridge the Gap', trucks: 3,
+      blocks: [
+        [685, 516, 230, 18], [585, 475, 18, 86], [785, 475, 18, 86],
+        [685, 431, 210, 18], [625, 385, 18, 88], [745, 385, 18, 88],
+        [685, 338, 160, 18], [685, 288, 18, 82], [685, 240, 125, 18],
+        [875, 516, 145, 18], [820, 475, 18, 86], [930, 475, 18, 86],
+        [875, 431, 125, 18], [850, 386, 18, 80], [900, 386, 18, 80],
+        [875, 342, 95, 18], [875, 294, 18, 78]
+      ],
+      hunters: [[685, 310], [850, 404], [900, 404]]
+    },
+    {
+      name: 'Fortified Camp', trucks: 3,
+      blocks: [
+        [750, 516, 320, 18], [610, 475, 18, 86], [890, 475, 18, 86],
+        [750, 431, 290, 18], [650, 385, 18, 88], [850, 385, 18, 88],
+        [750, 338, 240, 18], [680, 292, 18, 82], [820, 292, 18, 82],
+        [750, 246, 200, 18], [750, 198, 18, 82], [750, 150, 155, 18],
+        [610, 430, 18, 105], [890, 430, 18, 105],
+        [700, 475, 18, 70], [800, 475, 18, 70],
+        [700, 385, 18, 70], [800, 385, 18, 70]
+      ],
+      hunters: [[680, 404], [820, 404], [720, 220], [780, 220]]
+    },
+    {
+      name: 'Hunter Headquarters', trucks: 3,
+      blocks: [
+        [755, 516, 350, 18], [600, 475, 18, 86], [910, 475, 18, 86],
+        [755, 431, 315, 18], [635, 385, 18, 88], [875, 385, 18, 88],
+        [755, 338, 275, 18], [665, 292, 18, 82], [845, 292, 18, 82],
+        [755, 246, 235, 18], [700, 200, 18, 82], [810, 200, 18, 82],
+        [755, 154, 195, 18], [755, 106, 18, 82], [755, 58, 155, 18],
+        [600, 430, 18, 105], [910, 430, 18, 105],
+        [700, 385, 18, 70], [810, 385, 18, 70],
+        [700, 292, 18, 70], [810, 292, 18, 70]
+      ],
+      hunters: [[690, 404], [755, 404], [820, 404], [755, 310], [755, 218]]
+    }
+  ];
+
+  function readUnlockedLevel() {
+    try {
+      const saved = Number(localStorage.getItem(UNLOCK_STORAGE_KEY) || 1);
+      return Number.isInteger(saved) ? Math.max(1, Math.min(LEVELS.length, saved)) : 1;
+    } catch (_) {
+      return 1;
+    }
+  }
+
+  let currentLevel = 1;
+  let unlockedLevel = readUnlockedLevel();
+  let totalTrucks = 3;
 
   const engine = Engine.create({ enableSleeping: true });
   engine.gravity.y = 1.05;
@@ -161,8 +317,14 @@
   let levelState = 'playing';
   let levelMessageTimer = 0;
   let lastTime = 0;
+  let structuresActivated = false;
+  const vanishEffects = [];
 
   function addBlock(x, y, w, h, angle = 0) {
+    // Important: create the body as dynamic first, then brace it as static.
+    // Matter.js stores the original mass/inertia when setStatic(true) is called.
+    // Passing isStatic:true directly to Bodies.rectangle can leave no original
+    // dynamic properties to restore when the block is later released.
     const body = Bodies.rectangle(x, y, w, h, {
       angle,
       density: 0.0022,
@@ -174,12 +336,15 @@
     body.gameType = 'wood';
     body.width = w;
     body.height = h;
+    Body.setStatic(body, true);
     blocks.push(body);
     World.add(engine.world, body);
     return body;
   }
 
   function addHunter(x, y) {
+    // Use the same brace/release pattern as the wooden blocks so hunters
+    // regain their normal mass and inertia when the structure is activated.
     const body = Bodies.rectangle(x, y, 34, 48, {
       density: 0.0018,
       friction: 0.8,
@@ -190,6 +355,7 @@
     body.gameType = 'hunter';
     body.width = 34;
     body.height = 48;
+    Body.setStatic(body, true);
     const target = { body, tagged: false };
     hunters.push(target);
     World.add(engine.world, body);
@@ -213,7 +379,18 @@
     currentTruck = body;
   }
 
+  function renderLevelSelect() {
+    levelSelect.innerHTML = LEVELS.map((level, index) => {
+      const number = index + 1;
+      const locked = number > unlockedLevel;
+      return `<option value="${number}" ${locked ? 'disabled' : ''}>${locked ? '🔒 ' : ''}Level ${number}: ${level.name}</option>`;
+    }).join('');
+    levelSelect.value = String(currentLevel);
+  }
+
   function buildLevel() {
+    const config = LEVELS[currentLevel - 1];
+    totalTrucks = config.trucks;
     World.clear(engine.world, false);
     Engine.clear(engine);
     blocks = [];
@@ -226,6 +403,8 @@
     score = 0;
     nextTruckAt = 0;
     levelState = 'playing';
+    structuresActivated = false;
+    vanishEffects.length = 0;
 
     const ground = Bodies.rectangle(WIDTH / 2, GROUND_Y + 28, WIDTH + 80, 60, {
       isStatic: true, friction: 1, restitution: 0.02
@@ -233,28 +412,27 @@
     ground.gameType = 'ground';
     World.add(engine.world, ground);
 
-    // A small wooden lookout tower for the hunters.
-    addBlock(720, 516, 205, 18);       // bottom beam
-    addBlock(635, 475, 18, 86);        // left lower post
-    addBlock(805, 475, 18, 86);        // right lower post
-    addBlock(720, 431, 190, 18);       // middle floor
-    addBlock(664, 386, 18, 80);        // upper-left post
-    addBlock(776, 386, 18, 80);        // upper-right post
-    addBlock(720, 342, 145, 18);       // top floor
-    addBlock(720, 292, 18, 88);        // little top post
-    addBlock(720, 243, 115, 18);       // roof
-
-    // The cartoon bad hunters are standing on the two platforms.
-    addHunter(720, 404);
-    addHunter(720, 314);
+    // The original layout floated slightly above the ground, so gravity made
+    // the towers settle and wobble before the player fired. Lower every piece
+    // by 21px so each base beam rests on the ground surface.
+    const STRUCTURE_DROP = 21;
+    for (const block of config.blocks) {
+      addBlock(block[0], block[1] + STRUCTURE_DROP, block[2], block[3], block[4] || 0);
+    }
+    for (const hunter of config.hunters) {
+      addHunter(hunter[0], hunter[1] + STRUCTURE_DROP);
+    }
 
     makeTruck();
     updateHUD();
-    setMessage('Drag the truck backwards, then release!');
+    renderLevelSelect();
+    nextLevelButton.hidden = true;
+    setMessage(`Level ${currentLevel}: ${config.name} — drag back and release!`);
   }
 
   function updateHUD() {
-    trucksEl.textContent = String(TOTAL_TRUCKS - shotsUsed);
+    trucksEl.textContent = String(totalTrucks - shotsUsed);
+    levelNumberEl.textContent = `${currentLevel} / ${LEVELS.length}`;
     scoreEl.textContent = String(score);
     huntersEl.textContent = String(hunters.filter(h => !h.tagged).length);
   }
@@ -276,47 +454,71 @@
     let dy = point.y - SLING.y;
     const distance = Math.hypot(dx, dy);
     if (distance > MAX_PULL) {
-      dx = dx / distance * MAX_PULL;
-      dy = dy / distance * MAX_PULL;
+      const scale = MAX_PULL / distance;
+      dx *= scale;
+      dy *= scale;
     }
-    // The truck is pulled mostly backwards; a little vertical aiming is allowed.
+    // Keep the truck attached to the slingshot while it is being aimed.
     Body.setPosition(currentTruck, { x: SLING.x + dx, y: SLING.y + dy });
   }
 
-  canvas.addEventListener('pointerdown', event => {
-    if (!currentTruck || currentTruck.isStatic === false || levelState !== 'playing') return;
-    const point = pointFromEvent(event);
-    const distance = Math.hypot(point.x - currentTruck.position.x, point.y - currentTruck.position.y);
-    if (distance < 66) {
-      dragging = true;
-      pointerId = event.pointerId;
-      canvas.setPointerCapture(pointerId);
-      clampTruckToSling(point);
-      setMessage('Aim carefully… release to launch!');
-      event.preventDefault();
+  function activateStructures() {
+    if (structuresActivated) return;
+    structuresActivated = true;
+    for (const body of [...blocks, ...hunters.map(target => target.body)]) {
+      Body.setStatic(body, false);
+      Body.setVelocity(body, { x: 0, y: 0 });
+      Body.setAngularVelocity(body, 0);
     }
-  });
-
-  canvas.addEventListener('pointermove', event => {
-    if (!dragging || event.pointerId !== pointerId || !currentTruck) return;
-    clampTruckToSling(pointFromEvent(event));
-    event.preventDefault();
-  });
+  }
 
   function launchTruck() {
     if (!dragging || !currentTruck) return;
+
     dragging = false;
-    const dx = currentTruck.position.x - SLING.x;
-    const dy = currentTruck.position.y - SLING.y;
-    const pull = Math.hypot(dx, dy);
+    const parkedTruck = currentTruck;
+    const start = { x: parkedTruck.position.x, y: parkedTruck.position.y };
+    const pullX = SLING.x - start.x;
+    // Canvas Y increases downward, so pulling the truck upward must create
+    // a negative (upward) launch velocity.
+    const pullY = start.y - SLING.y;
+    const pull = Math.hypot(pullX, pullY);
+    pointerId = null;
+
     if (pull < 12) {
-      Body.setPosition(currentTruck, { x: SLING.x, y: SLING.y });
+      Body.setPosition(parkedTruck, { x: SLING.x, y: SLING.y });
       setMessage('Pull the truck further back to launch it.');
       return;
     }
-    Body.setStatic(currentTruck, false);
-    Body.setVelocity(currentTruck, { x: -dx * 0.19, y: -dy * 0.19 });
-    Body.setAngularVelocity(currentTruck, dx * 0.0005);
+
+    // Replace the parked (static) slingshot truck with a fresh dynamic body.
+    // This avoids relying on Matter.js to convert an initially-static body
+    // back into a movable one, which can leave it stuck on some setups.
+    const launchedTruck = Bodies.rectangle(start.x, start.y, 58, 27, {
+      density: 0.006,
+      friction: 0.65,
+      frictionAir: 0.002,
+      restitution: 0.28,
+      chamfer: { radius: 6 }
+    });
+    launchedTruck.gameType = 'truck';
+    launchedTruck.width = 58;
+    launchedTruck.height = 27;
+
+    const truckIndex = trucks.indexOf(parkedTruck);
+    World.remove(engine.world, parkedTruck);
+    if (truckIndex !== -1) trucks[truckIndex] = launchedTruck;
+    World.add(engine.world, launchedTruck);
+    playSound('launch');
+
+    // Pulling farther back produces a faster launch.
+    const launchPower = 0.22;
+    Body.setVelocity(launchedTruck, {
+      x: pullX * launchPower,
+      y: pullY * launchPower
+    });
+    Body.setAngularVelocity(launchedTruck, pullX * 0.0012);
+
     shotsUsed++;
     nextTruckAt = performance.now() + 1050;
     currentTruck = null;
@@ -324,12 +526,58 @@
     setMessage('Here comes the truck! 💥');
   }
 
-  canvas.addEventListener('pointerup', event => {
-    if (event.pointerId === pointerId) launchTruck();
-  });
-  canvas.addEventListener('pointercancel', event => {
-    if (event.pointerId === pointerId) launchTruck();
-  });
+  function updateDragFromPointer(event) {
+    if (!dragging || event.pointerId !== pointerId || !currentTruck) return;
+    event.preventDefault();
+    clampTruckToSling(pointFromEvent(event));
+  }
+
+  function finishPointer(event) {
+    if (!dragging || event.pointerId !== pointerId) return;
+    event.preventDefault();
+    launchTruck();
+    try {
+      if (canvas.hasPointerCapture && canvas.hasPointerCapture(event.pointerId)) {
+        canvas.releasePointerCapture(event.pointerId);
+      }
+    } catch (_) {}
+  }
+
+  function cancelPointer(event) {
+    if (!dragging || event.pointerId !== pointerId) return;
+    dragging = false;
+    pointerId = null;
+    if (currentTruck) Body.setPosition(currentTruck, { x: SLING.x, y: SLING.y });
+    setMessage('Drag the truck backwards, then release!');
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    if (!currentTruck || !currentTruck.isStatic || levelState !== 'playing') return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+
+    const point = pointFromEvent(event);
+    const distance = Math.hypot(
+      point.x - currentTruck.position.x,
+      point.y - currentTruck.position.y
+    );
+
+    // A generous grab radius makes the truck easy to select.
+    if (distance <= 110) {
+      ensureAudio(); // Browsers allow audio to start after a user gesture.
+      event.preventDefault();
+      dragging = true;
+      pointerId = event.pointerId;
+      try { canvas.setPointerCapture(pointerId); } catch (_) {}
+      clampTruckToSling(point);
+      setMessage('Pull left to aim… release to launch!');
+    }
+  }, { passive: false });
+
+  // Capture-phase window listeners keep tracking reliable even if the
+  // pointer leaves the canvas while the player is dragging.
+  window.addEventListener('pointermove', updateDragFromPointer, { capture: true, passive: false });
+  window.addEventListener('pointerup', finishPointer, true);
+  window.addEventListener('pointercancel', cancelPointer, true);
 
   Events.on(engine, 'collisionStart', event => {
     for (const pair of event.pairs) {
@@ -338,16 +586,111 @@
       const truck = a.gameType === 'truck' ? a : b.gameType === 'truck' ? b : null;
       const other = truck === a ? b : a;
       if (truck && other.gameType === 'hunter') {
+        activateStructures();
         const target = hunters.find(h => h.body === other);
-        if (target && !target.tagged) {
-          target.tagged = true;
-          score += 250;
-          updateHUD();
-          setMessage('A hunter has been startled! +250');
+        if (target) defeatHunter(target);
+      } else if (truck && other.gameType === 'wood') {
+        activateStructures();
+        const now = performance.now();
+        if (now - lastImpactSoundAt > 110) {
+          lastImpactSoundAt = now;
+          playSound('wood');
+        }
+      } else if (structuresActivated) {
+        const woodImpact = (a.gameType === 'wood' && (b.gameType === 'wood' || b.gameType === 'ground')) ||
+          (b.gameType === 'wood' && (a.gameType === 'wood' || a.gameType === 'ground'));
+        const now = performance.now();
+        if (woodImpact && now - lastImpactSoundAt > 160) {
+          lastImpactSoundAt = now;
+          playSound('wood');
         }
       }
     }
   });
+
+  function spawnHunterVanish(x, y) {
+    const colors = ['#fff1a6', '#ffffff', '#75e5ff', '#ffd16f', '#ff9a75'];
+    const particles = [];
+    for (let i = 0; i < 22; i++) {
+      const angle = (Math.PI * 2 * i) / 22 + Math.random() * 0.18;
+      const speed = 65 + Math.random() * 155;
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 35,
+        size: 3 + Math.random() * 6,
+        rotation: Math.random() * Math.PI,
+        spin: (Math.random() - 0.5) * 9,
+        age: 0,
+        life: 0.55 + Math.random() * 0.35,
+        color: colors[i % colors.length]
+      });
+    }
+    vanishEffects.push({ x, y, age: 0, life: 0.85, particles });
+  }
+
+  function defeatHunter(target) {
+    if (!target || target.tagged) return;
+    const { x, y } = target.body.position;
+    target.tagged = true;
+    World.remove(engine.world, target.body);
+    spawnHunterVanish(x, y);
+    playSound('hunter');
+    score += 250;
+    updateHUD();
+    setMessage('POOF! A hunter vanished! +250');
+  }
+
+  function updateVanishEffects(deltaMs) {
+    const dt = Math.min(deltaMs, 40) / 1000;
+    for (const effect of vanishEffects) {
+      effect.age += dt;
+      for (const particle of effect.particles) {
+        particle.age += dt;
+        particle.x += particle.vx * dt;
+        particle.y += particle.vy * dt;
+        particle.vy += 340 * dt;
+        particle.vx *= 0.985;
+        particle.rotation += particle.spin * dt;
+      }
+    }
+    for (let i = vanishEffects.length - 1; i >= 0; i--) {
+      if (vanishEffects[i].age >= vanishEffects[i].life) vanishEffects.splice(i, 1);
+    }
+  }
+
+  function drawVanishEffects() {
+    for (const effect of vanishEffects) {
+      const progress = Math.min(1, effect.age / effect.life);
+      ctx.save();
+      ctx.globalAlpha = 1 - progress;
+      ctx.fillStyle = '#fff9df';
+      ctx.beginPath();
+      ctx.arc(effect.x, effect.y, 9 + progress * 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 7 * (1 - progress) + 1;
+      ctx.beginPath();
+      ctx.arc(effect.x, effect.y, 13 + progress * 42, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = '900 23px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('POOF!', effect.x, effect.y - 32 - progress * 25);
+      for (const particle of effect.particles) {
+        const particleAlpha = Math.max(0, 1 - particle.age / particle.life);
+        if (!particleAlpha) continue;
+        ctx.save();
+        ctx.globalAlpha = particleAlpha;
+        ctx.translate(particle.x, particle.y);
+        ctx.rotate(particle.rotation);
+        ctx.fillStyle = particle.color;
+        ctx.fillRect(-particle.size / 2, -particle.size / 2, particle.size, particle.size);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+  }
 
   function checkHunters() {
     for (const target of hunters) {
@@ -357,32 +700,37 @@
       const knockedAside = body.position.x < 560 || body.position.x > 900;
       const fallen = body.position.y > 520;
       if (tippedOver || knockedAside || fallen) {
-        target.tagged = true;
-        score += 250;
-        updateHUD();
-        setMessage('The lookout is wobbling! +250');
+        defeatHunter(target);
       }
     }
 
     if (hunters.length && hunters.every(h => h.tagged) && levelState === 'playing') {
       levelState = 'won';
       score += 500;
+      unlockedLevel = Math.max(unlockedLevel, Math.min(LEVELS.length, currentLevel + 1));
+      try { localStorage.setItem(UNLOCK_STORAGE_KEY, String(unlockedLevel)); } catch (_) {}
       updateHUD();
-      setMessage('LEVEL CLEAR! The hunters have fled! ⭐');
+      renderLevelSelect();
+      nextLevelButton.hidden = currentLevel >= LEVELS.length;
+      setMessage(currentLevel === LEVELS.length
+        ? 'ALL LEVELS COMPLETE! You defeated the Hunter HQ! 🏆'
+        : `LEVEL ${currentLevel} CLEAR! Level ${currentLevel + 1} unlocked! ⭐`);
+      playSound('win');
     }
   }
 
   function checkAmmo() {
-    if (!currentTruck && shotsUsed < TOTAL_TRUCKS && nextTruckAt && performance.now() >= nextTruckAt) {
+    if (!currentTruck && shotsUsed < totalTrucks && nextTruckAt && performance.now() >= nextTruckAt) {
       makeTruck();
       nextTruckAt = 0;
       setMessage('Next truck ready — take another shot!');
     }
-    if (!currentTruck && shotsUsed >= TOTAL_TRUCKS) {
+    if (!currentTruck && shotsUsed >= totalTrucks) {
       const movingTruck = trucks.some(t => !t.isStatic && (Math.abs(t.velocity.x) + Math.abs(t.velocity.y) > 0.65));
       if (!movingTruck && levelState === 'playing' && hunters.some(h => !h.tagged)) {
         levelState = 'lost';
         setMessage('Out of trucks! Press Restart level to try again.');
+        playSound('lose');
       }
     }
   }
@@ -535,7 +883,7 @@
   function drawAimGuide() {
     if (!dragging || !currentTruck) return;
     const dx = SLING.x - currentTruck.position.x;
-    const dy = SLING.y - currentTruck.position.y;
+    const dy = currentTruck.position.y - SLING.y;
     const vx = dx * .19, vy = dy * .19;
     ctx.save();
     ctx.setLineDash([5, 8]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.8)';
@@ -556,10 +904,13 @@
 
     // Draw the dynamic and static game objects.
     for (const block of blocks) drawWood(block);
-    for (const target of hunters) drawHunter(target);
+    for (const target of hunters) {
+      if (!target.tagged) drawHunter(target);
+    }
     for (const truck of trucks) {
       if (truck.position.x > -100 && truck.position.x < WIDTH + 100 && truck.position.y < HEIGHT + 100) drawTruck(truck);
     }
+    drawVanishEffects();
 
     // A small sign makes the villains' camp easy to identify.
     ctx.save();
@@ -575,10 +926,13 @@
       ctx.fillStyle = 'rgba(9, 22, 43, .23)'; ctx.fillRect(0, 0, WIDTH, HEIGHT);
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = '900 48px system-ui';
       ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 12;
-      ctx.fillText(levelState === 'won' ? 'LEVEL CLEAR!' : 'TRY AGAIN!', WIDTH / 2, 175);
+      ctx.fillText(levelState === 'won' ? `LEVEL ${currentLevel} CLEAR!` : 'TRY AGAIN!', WIDTH / 2, 175);
       ctx.shadowBlur = 0;
       ctx.font = '700 20px system-ui';
-      ctx.fillText(levelState === 'won' ? `Final score: ${score}` : 'Press Restart level to have another go.', WIDTH / 2, 212);
+      const resultText = levelState === 'won'
+        ? (currentLevel === LEVELS.length ? `Final score: ${score} — all levels complete!` : `Final score: ${score} — next level unlocked!`)
+        : 'Press Restart to have another go.';
+      ctx.fillText(resultText, WIDTH / 2, 212);
     }
   }
 
@@ -590,11 +944,33 @@
       checkHunters();
       checkAmmo();
     }
+    updateVanishEffects(delta);
     draw();
     requestAnimationFrame(frame);
   }
 
+  soundButton.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    if (soundEnabled) ensureAudio();
+    updateSoundButton();
+  });
+  updateSoundButton();
+
   resetButton.addEventListener('click', buildLevel);
+  nextLevelButton.addEventListener('click', () => {
+    if (levelState !== 'won' || currentLevel >= LEVELS.length) return;
+    currentLevel++;
+    buildLevel();
+  });
+  levelSelect.addEventListener('change', () => {
+    const selectedLevel = Number(levelSelect.value);
+    if (selectedLevel >= 1 && selectedLevel <= unlockedLevel) {
+      currentLevel = selectedLevel;
+      buildLevel();
+    } else {
+      renderLevelSelect();
+    }
+  });
   buildLevel();
   requestAnimationFrame(frame);
 })();
