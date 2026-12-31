@@ -139,9 +139,13 @@ const BALL_R = 16;
 // so shots passing underneath the hoop are not counted.
 const RIM_HALF_WIDTH = 35;
 const RIM_COLLISION_RADIUS = BALL_R + 1.25;
-const SCORE_ENTRY_TOP = 18;
-const SCORE_ENTRY_BOTTOM = 36;
+const SCORE_ENTRY_TOP = 12;
+const SCORE_ENTRY_BOTTOM = 42;
 const SCORE_ASSIST_TARGET = 27;
+// A second scoring check detects a genuine downward entry after a rim bounce.
+// The ball's centre must pass through the inside of the rim, not underneath it.
+const SCORE_ENTRY_PLANE = 27;
+const SCORE_OPENING_HALF_WIDTH = RIM_HALF_WIDTH - BALL_R - 1; // 18 px
 
 const menuView = document.getElementById('menuView');
 const gameView = document.getElementById('gameView');
@@ -587,37 +591,60 @@ function checkBasketCrossing(previousX, previousY, previousVy, previousHoopY) {
   const direction = targetSide === 'right' ? 1 : -1;
   const movementX = ball.x - previousX;
 
-  // Only score when the ball travels towards the current hoop.
-  if (movementX * direction <= 0) return false;
-
+  // First, preserve the original clean-swish check. It recognises a ball
+  // travelling towards the hoop and crossing its centre line in the scoring range.
   const crossedHoop = direction > 0
     ? previousX < hoop.x && ball.x >= hoop.x
     : previousX > hoop.x && ball.x <= hoop.x;
 
-  if (!crossedHoop || Math.abs(movementX) < 0.000001) return false;
+  if (crossedHoop && movementX * direction > 0 && Math.abs(movementX) > 0.000001) {
+    const fraction = (hoop.x - previousX) / movementX;
+    const crossingY = previousY + (ball.y - previousY) * fraction;
+    const crossingVy = previousVy + (ball.vy - previousVy) * fraction;
+    const crossingHoopY = previousHoopY +
+      (hoop.y - previousHoopY) * fraction;
+    const relativeY = crossingY - crossingHoopY;
 
-  const fraction = (hoop.x - previousX) / movementX;
-  const crossingY = previousY + (ball.y - previousY) * fraction;
-  const crossingVy = previousVy + (ball.vy - previousVy) * fraction;
-  const crossingHoopY = previousHoopY +
-    (hoop.y - previousHoopY) * fraction;
-  const relativeY = crossingY - crossingHoopY;
+    const cleanSwish = crossingVy > 0 &&
+      relativeY >= SCORE_ENTRY_TOP &&
+      relativeY <= SCORE_ENTRY_BOTTOM;
 
-  // A clean swish passes through the centre of the opening while descending.
-  // The upper/lower limits prevent a ball travelling underneath the rim
-  // from being mistakenly awarded a basket.
-  const cleanSwish = crossingVy > 0 &&
-    relativeY >= SCORE_ENTRY_TOP &&
-    relativeY <= SCORE_ENTRY_BOTTOM;
+    if (cleanSwish) {
+      makeBasket();
+      return true;
+    }
+  }
 
-  if (cleanSwish) {
-    makeBasket();
-    return true;
+  // Bank/rim-bounce scoring:
+  // A rebound can reverse the ball's horizontal direction, so it may never
+  // cross hoop.x while travelling towards the hoop. Instead, detect the ball
+  // actually dropping through a horizontal plane inside the rim opening.
+  // This works from either horizontal direction, but only on a downward entry.
+  const previousRelativeY = previousY - previousHoopY;
+  const currentRelativeY = ball.y - hoop.y;
+  const relativeMovementY = currentRelativeY - previousRelativeY;
+
+  const crossedEntryPlane = previousRelativeY < SCORE_ENTRY_PLANE &&
+    currentRelativeY >= SCORE_ENTRY_PLANE &&
+    relativeMovementY > 0;
+
+  if (crossedEntryPlane) {
+    const fraction = (SCORE_ENTRY_PLANE - previousRelativeY) / relativeMovementY;
+    const crossingX = previousX + (ball.x - previousX) * fraction;
+    const crossingVy = previousVy + (ball.vy - previousVy) * fraction;
+
+    // The ball's centre must fit through the clear space between the rim edges.
+    if (
+      crossingVy > 0 &&
+      Math.abs(crossingX - hoop.x) <= SCORE_OPENING_HALF_WIDTH
+    ) {
+      makeBasket();
+      return true;
+    }
   }
 
   return false;
 }
-
 function isOnScoringTrajectory() {
   const prediction = predictAtHoop();
   if (!prediction || prediction.predictedVy <= 0) return false;
