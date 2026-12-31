@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Angry Trucks | RRDDGames</title>
+<style>
+  :root {
+    --navy: #101b34;
+    --panel: rgba(10, 20, 42, .88);
+    --cyan: #42dcff;
+    --ink: #17243d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 22px;
+    color: #f4f8ff;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(30, 153, 190, .20), transparent 35%),
+      radial-gradient(circle at 90% 10%, rgba(111, 78, 190, .18), transparent 30%),
+      #081225;
+  }
+  .page { width: min(1120px, 100%); margin: 0 auto; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; margin: 0 0 14px;
+  }
+  .brand { color: #91ecff; font-size: .78rem; font-weight: 900; letter-spacing: .22em; }
+  h1 { margin: 4px 0 0; font-size: clamp(1.65rem, 4vw, 2.5rem); letter-spacing: -.04em; }
+  .subtitle { margin: 5px 0 0; color: #aabbd5; font-size: .92rem; }
+  .header-tag {
+    border: 1px solid rgba(105, 224, 255, .38); color: #a5efff;
+    padding: 8px 12px; border-radius: 999px; font-size: .75rem;
+    font-weight: 800; letter-spacing: .08em; white-space: nowrap;
+    background: rgba(30, 119, 151, .13);
+  }
+  .game-shell {
+    overflow: hidden; border: 1px solid rgba(111, 211, 242, .25);
+    border-radius: 22px; background: #0b1930;
+    box-shadow: 0 24px 80px rgba(0,0,0,.42), 0 0 35px rgba(46, 205, 255, .08);
+  }
+  .toolbar {
+    min-height: 62px; display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 12px 16px; background: rgba(8, 17, 35, .94);
+    border-bottom: 1px solid rgba(141, 190, 222, .15);
+  }
+  .stats { display: flex; align-items: center; flex-wrap: wrap; gap: 17px; }
+  .stat { color: #9eb1cf; font-size: .78rem; font-weight: 700; letter-spacing: .06em; }
+  .stat strong { color: white; font-size: 1rem; margin-left: 5px; }
+  .actions { display: flex; gap: 8px; }
+  button {
+    border: 1px solid rgba(121, 215, 255, .25); border-radius: 10px;
+    padding: 9px 13px; color: #eafaff; background: #172a49;
+    font: inherit; font-size: .82rem; font-weight: 800; cursor: pointer;
+    transition: transform .15s ease, background .15s ease;
+  }
+  button:hover { background: #214469; transform: translateY(-1px); }
+  button:active { transform: translateY(0); }
+  #reset-button { background: #12617b; border-color: rgba(95, 226, 255, .4); }
+  .stage-wrap { position: relative; background: #8bd8ed; }
+  canvas { display: block; width: 100%; height: auto; aspect-ratio: 5 / 3; touch-action: none; cursor: crosshair; }
+  .message {
+    position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+    max-width: calc(100% - 24px); padding: 9px 15px; border-radius: 999px;
+    color: #fff; background: rgba(13, 31, 53, .78); border: 1px solid rgba(255,255,255,.25);
+    font-size: .82rem; font-weight: 800; text-align: center; pointer-events: none;
+    backdrop-filter: blur(5px); white-space: nowrap;
+  }
+  .footer {
+    padding: 13px 17px 15px; display: flex; justify-content: space-between;
+    gap: 16px; color: #a3b5d0; font-size: .78rem; line-height: 1.5;
+    background: rgba(8, 17, 35, .94);
+  }
+  .footer strong { color: #dff8ff; }
+  .howto { color: #7edff4; }
+  @media (max-width: 620px) {
+    body { padding: 10px; }
+    .header-tag { display: none; }
+    .toolbar { align-items: flex-start; flex-direction: column; }
+    .stats { gap: 11px; }
+    .footer { flex-direction: column; gap: 5px; }
+    .message { top: 8px; font-size: .7rem; padding: 7px 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <div class="brand">RRDDGAMES ORIGINAL</div>
+      <h1>🚚 Angry Trucks</h1>
+      <p class="subtitle">Launch your truck. Wreck the lookout. Outsmart the bad hunters.</p>
+    </div>
+    <div class="header-tag">PHYSICS ARCADE</div>
+  </header>
+
+  <main class="game-shell">
+    <div class="toolbar">
+      <div class="stats">
+        <div class="stat">TRUCKS LEFT<strong id="trucks-left">3</strong></div>
+        <div class="stat">SCORE<strong id="score">0</strong></div>
+        <div class="stat">HUNTERS<strong id="hunters-left">2</strong></div>
+      </div>
+      <div class="actions">
+        <button id="reset-button" type="button">↻ Restart level</button>
+      </div>
+    </div>
+    <div class="stage-wrap">
+      <canvas id="game" width="1000" height="600" aria-label="Angry Trucks game. Drag the truck backwards and release to launch it."></canvas>
+      <div class="message" id="message">Drag the truck backwards, then release!</div>
+    </div>
+    <div class="footer">
+      <div><strong>HOW TO PLAY:</strong> Drag the truck back from the slingshot, aim, and let go.</div>
+      <div class="howto">Tip: Hit the wooden supports to topple the hunters' lookout!</div>
+    </div>
+  </main>
+</div>
+
+<!-- Matter.js is the physics engine. It handles gravity, collisions and falling blocks. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js"></script>
+<script>
+(() => {
+  const canvas = document.querySelector('#game');
+  const ctx = canvas.getContext('2d');
+  const messageEl = document.querySelector('#message');
+  const trucksEl = document.querySelector('#trucks-left');
+  const scoreEl = document.querySelector('#score');
+  const huntersEl = document.querySelector('#hunters-left');
+  const resetButton = document.querySelector('#reset-button');
+
+  if (!window.Matter) {
+    messageEl.textContent = 'Physics library did not load. Check your internet connection and refresh.';
+    return;
+  }
+
+  const { Engine, World, Bodies, Body, Events } = Matter;
+  const WIDTH = canvas.width;
+  const HEIGHT = canvas.height;
+  const GROUND_Y = 548;
+  const SLING = { x: 170, y: 405 };
+  const MAX_PULL = 112;
+  const TOTAL_TRUCKS = 3;
+
+  const engine = Engine.create({ enableSleeping: true });
+  engine.gravity.y = 1.05;
+  engine.positionIterations = 8;
+  engine.velocityIterations = 6;
+
+  let blocks = [];
+  let hunters = [];
+  let trucks = [];
+  let currentTruck = null;
+  let dragging = false;
+  let pointerId = null;
+  let shotsUsed = 0;
+  let score = 0;
+  let nextTruckAt = 0;
+  let levelState = 'playing';
+  let levelMessageTimer = 0;
+  let lastTime = 0;
+
+  function addBlock(x, y, w, h, angle = 0) {
+    const body = Bodies.rectangle(x, y, w, h, {
+      angle,
+      density: 0.0022,
+      friction: 0.82,
+      frictionStatic: 0.95,
+      restitution: 0.04,
+      sleepThreshold: 55
+    });
+    body.gameType = 'wood';
+    body.width = w;
+    body.height = h;
+    blocks.push(body);
+    World.add(engine.world, body);
+    return body;
+  }
+
+  function addHunter(x, y) {
+    const body = Bodies.rectangle(x, y, 34, 48, {
+      density: 0.0018,
+      friction: 0.8,
+      restitution: 0.12,
+      chamfer: { radius: 7 },
+      sleepThreshold: 45
+    });
+    body.gameType = 'hunter';
+    body.width = 34;
+    body.height = 48;
+    const target = { body, tagged: false };
+    hunters.push(target);
+    World.add(engine.world, body);
+    return target;
+  }
+
+  function makeTruck() {
+    const body = Bodies.rectangle(SLING.x, SLING.y, 58, 27, {
+      isStatic: true,
+      density: 0.006,
+      friction: 0.65,
+      frictionAir: 0.002,
+      restitution: 0.28,
+      chamfer: { radius: 6 }
+    });
+    body.gameType = 'truck';
+    body.width = 58;
+    body.height = 27;
+    trucks.push(body);
+    World.add(engine.world, body);
+    currentTruck = body;
+  }
+
+  function buildLevel() {
+    World.clear(engine.world, false);
+    Engine.clear(engine);
+    blocks = [];
+    hunters = [];
+    trucks = [];
+    currentTruck = null;
+    dragging = false;
+    pointerId = null;
+    shotsUsed = 0;
+    score = 0;
+    nextTruckAt = 0;
+    levelState = 'playing';
+
+    const ground = Bodies.rectangle(WIDTH / 2, GROUND_Y + 28, WIDTH + 80, 60, {
+      isStatic: true, friction: 1, restitution: 0.02
+    });
+    ground.gameType = 'ground';
+    World.add(engine.world, ground);
+
+    // A small wooden lookout tower for the hunters.
+    addBlock(720, 516, 205, 18);       // bottom beam
+    addBlock(635, 475, 18, 86);        // left lower post
+    addBlock(805, 475, 18, 86);        // right lower post
+    addBlock(720, 431, 190, 18);       // middle floor
+    addBlock(664, 386, 18, 80);        // upper-left post
+    addBlock(776, 386, 18, 80);        // upper-right post
+    addBlock(720, 342, 145, 18);       // top floor
+    addBlock(720, 292, 18, 88);        // little top post
+    addBlock(720, 243, 115, 18);       // roof
+
+    // The cartoon bad hunters are standing on the two platforms.
+    addHunter(720, 404);
+    addHunter(720, 314);
+
+    makeTruck();
+    updateHUD();
+    setMessage('Drag the truck backwards, then release!');
+  }
+
+  function updateHUD() {
+    trucksEl.textContent = String(TOTAL_TRUCKS - shotsUsed);
+    scoreEl.textContent = String(score);
+    huntersEl.textContent = String(hunters.filter(h => !h.tagged).length);
+  }
+
+  function setMessage(text) {
+    messageEl.textContent = text;
+  }
+
+  function pointFromEvent(event) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left) * WIDTH / rect.width,
+      y: (event.clientY - rect.top) * HEIGHT / rect.height
+    };
+  }
+
+  function clampTruckToSling(point) {
+    let dx = point.x - SLING.x;
+    let dy = point.y - SLING.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance > MAX_PULL) {
+      dx = dx / distance * MAX_PULL;
+      dy = dy / distance * MAX_PULL;
+    }
+    // The truck is pulled mostly backwards; a little vertical aiming is allowed.
+    Body.setPosition(currentTruck, { x: SLING.x + dx, y: SLING.y + dy });
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    if (!currentTruck || currentTruck.isStatic === false || levelState !== 'playing') return;
+    const point = pointFromEvent(event);
+    const distance = Math.hypot(point.x - currentTruck.position.x, point.y - currentTruck.position.y);
+    if (distance < 66) {
+      dragging = true;
+      pointerId = event.pointerId;
+      canvas.setPointerCapture(pointerId);
+      clampTruckToSling(point);
+      setMessage('Aim carefully… release to launch!');
+      event.preventDefault();
+    }
+  });
+
+  canvas.addEventListener('pointermove', event => {
+    if (!dragging || event.pointerId !== pointerId || !currentTruck) return;
+    clampTruckToSling(pointFromEvent(event));
+    event.preventDefault();
+  });
+
+  function launchTruck() {
+    if (!dragging || !currentTruck) return;
+    dragging = false;
+    const dx = currentTruck.position.x - SLING.x;
+    const dy = currentTruck.position.y - SLING.y;
+    const pull = Math.hypot(dx, dy);
+    if (pull < 12) {
+      Body.setPosition(currentTruck, { x: SLING.x, y: SLING.y });
+      setMessage('Pull the truck further back to launch it.');
+      return;
+    }
+    Body.setStatic(currentTruck, false);
+    Body.setVelocity(currentTruck, { x: -dx * 0.19, y: -dy * 0.19 });
+    Body.setAngularVelocity(currentTruck, dx * 0.0005);
+    shotsUsed++;
+    nextTruckAt = performance.now() + 1050;
+    currentTruck = null;
+    updateHUD();
+    setMessage('Here comes the truck! 💥');
+  }
+
+  canvas.addEventListener('pointerup', event => {
+    if (event.pointerId === pointerId) launchTruck();
+  });
+  canvas.addEventListener('pointercancel', event => {
+    if (event.pointerId === pointerId) launchTruck();
+  });
+
+  Events.on(engine, 'collisionStart', event => {
+    for (const pair of event.pairs) {
+      const a = pair.bodyA;
+      const b = pair.bodyB;
+      const truck = a.gameType === 'truck' ? a : b.gameType === 'truck' ? b : null;
+      const other = truck === a ? b : a;
+      if (truck && other.gameType === 'hunter') {
+        const target = hunters.find(h => h.body === other);
+        if (target && !target.tagged) {
+          target.tagged = true;
+          score += 250;
+          updateHUD();
+          setMessage('A hunter has been startled! +250');
+        }
+      }
+    }
+  });
+
+  function checkHunters() {
+    for (const target of hunters) {
+      if (target.tagged) continue;
+      const body = target.body;
+      const tippedOver = Math.abs(body.angle) > 0.82;
+      const knockedAside = body.position.x < 560 || body.position.x > 900;
+      const fallen = body.position.y > 520;
+      if (tippedOver || knockedAside || fallen) {
+        target.tagged = true;
+        score += 250;
+        updateHUD();
+        setMessage('The lookout is wobbling! +250');
+      }
+    }
+
+    if (hunters.length && hunters.every(h => h.tagged) && levelState === 'playing') {
+      levelState = 'won';
+      score += 500;
+      updateHUD();
+      setMessage('LEVEL CLEAR! The hunters have fled! ⭐');
+    }
+  }
+
+  function checkAmmo() {
+    if (!currentTruck && shotsUsed < TOTAL_TRUCKS && nextTruckAt && performance.now() >= nextTruckAt) {
+      makeTruck();
+      nextTruckAt = 0;
+      setMessage('Next truck ready — take another shot!');
+    }
+    if (!currentTruck && shotsUsed >= TOTAL_TRUCKS) {
+      const movingTruck = trucks.some(t => !t.isStatic && (Math.abs(t.velocity.x) + Math.abs(t.velocity.y) > 0.65));
+      if (!movingTruck && levelState === 'playing' && hunters.some(h => !h.tagged)) {
+        levelState = 'lost';
+        setMessage('Out of trucks! Press Restart level to try again.');
+      }
+    }
+  }
+
+  function roundedRect(context, x, y, w, h, r) {
+    context.beginPath();
+    context.roundRect(x, y, w, h, r);
+  }
+
+  function drawBackground() {
+    const sky = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+    sky.addColorStop(0, '#65c8ed');
+    sky.addColorStop(.65, '#c2eff4');
+    sky.addColorStop(1, '#e2f6d1');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    // Sun and soft clouds.
+    ctx.fillStyle = 'rgba(255, 239, 155, .95)';
+    ctx.beginPath(); ctx.arc(875, 93, 42, 0, Math.PI * 2); ctx.fill();
+    drawCloud(300, 105, .9);
+    drawCloud(570, 75, .65);
+    drawCloud(70, 205, .55);
+
+    // Distant hills.
+    ctx.fillStyle = '#8ecb91';
+    ctx.beginPath(); ctx.moveTo(0, 455); ctx.quadraticCurveTo(160, 330, 330, 445);
+    ctx.quadraticCurveTo(480, 355, 650, 440); ctx.quadraticCurveTo(820, 325, 1000, 435);
+    ctx.lineTo(1000, 600); ctx.lineTo(0, 600); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#65ad72';
+    ctx.beginPath(); ctx.moveTo(0, 500); ctx.quadraticCurveTo(250, 400, 450, 505);
+    ctx.quadraticCurveTo(700, 420, 1000, 500); ctx.lineTo(1000, 600); ctx.lineTo(0, 600); ctx.closePath(); ctx.fill();
+
+    // Ground.
+    ctx.fillStyle = '#7dba55';
+    ctx.fillRect(0, GROUND_Y, WIDTH, HEIGHT - GROUND_Y);
+    ctx.fillStyle = '#a2d76c';
+    ctx.fillRect(0, GROUND_Y, WIDTH, 9);
+    ctx.strokeStyle = 'rgba(52, 117, 54, .25)';
+    ctx.lineWidth = 2;
+    for (let x = 12; x < WIDTH; x += 35) {
+      ctx.beginPath(); ctx.moveTo(x, 572 + (x % 3) * 3); ctx.lineTo(x + 7, 560 + (x % 4) * 2); ctx.stroke();
+    }
+  }
+
+  function drawCloud(x, y, scale) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+    ctx.fillStyle = 'rgba(255,255,255,.72)';
+    ctx.beginPath(); ctx.arc(0, 12, 22, 0, Math.PI * 2); ctx.arc(25, 0, 29, 0, Math.PI * 2);
+    ctx.arc(54, 13, 21, 0, Math.PI * 2); ctx.roundRect(-12, 10, 78, 25, 14); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawSlingshot() {
+    // Back fork and elastic bands.
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#714527'; ctx.lineWidth = 17;
+    ctx.beginPath(); ctx.moveTo(156, 505); ctx.lineTo(166, 397); ctx.lineTo(142, 365); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(166, 397); ctx.lineTo(193, 363); ctx.stroke();
+    ctx.strokeStyle = '#a76d3d'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(155, 497); ctx.lineTo(166, 397); ctx.lineTo(142, 365); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(166, 397); ctx.lineTo(193, 363); ctx.stroke();
+
+    if (currentTruck && (dragging || currentTruck.isStatic)) {
+      ctx.strokeStyle = '#4a3240'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(142, 365); ctx.lineTo(currentTruck.position.x, currentTruck.position.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(193, 363); ctx.lineTo(currentTruck.position.x, currentTruck.position.y); ctx.stroke();
+    }
+    // Front fork.
+    ctx.strokeStyle = '#87532f'; ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.moveTo(166, 503); ctx.lineTo(173, 407); ctx.lineTo(195, 371); ctx.stroke();
+    ctx.strokeStyle = '#bd8250'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(166, 503); ctx.lineTo(173, 407); ctx.lineTo(195, 371); ctx.stroke();
+  }
+
+  function drawWood(body) {
+    const verts = body.vertices;
+    ctx.beginPath(); ctx.moveTo(verts[0].x, verts[0].y);
+    for (let i = 1; i < verts.length; i++) ctx.lineTo(verts[i].x, verts[i].y);
+    ctx.closePath();
+    ctx.fillStyle = '#b9793f'; ctx.fill();
+    ctx.strokeStyle = '#724324'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.save();
+    ctx.translate(body.position.x, body.position.y); ctx.rotate(body.angle);
+    ctx.strokeStyle = 'rgba(255, 218, 151, .48)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-body.width * .34, -2); ctx.lineTo(body.width * .34, -2); ctx.stroke();
+    ctx.fillStyle = '#633b28';
+    ctx.beginPath(); ctx.arc(-body.width * .37, 0, 2.5, 0, Math.PI * 2); ctx.arc(body.width * .37, 0, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawHunter(target) {
+    const body = target.body;
+    ctx.save(); ctx.translate(body.position.x, body.position.y); ctx.rotate(body.angle);
+    // Legs and boots.
+    ctx.strokeStyle = '#5b4935'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-7, 17); ctx.lineTo(-10, 25); ctx.moveTo(7, 17); ctx.lineTo(10, 25); ctx.stroke();
+    ctx.fillStyle = '#40352d';
+    roundedRect(ctx, -16, 22, 13, 7, 3); ctx.fill();
+    roundedRect(ctx, 3, 22, 13, 7, 3); ctx.fill();
+    // Khaki vest/body.
+    ctx.fillStyle = target.tagged ? '#b2a48c' : '#64734b';
+    roundedRect(ctx, -14, -5, 28, 25, 7); ctx.fill();
+    ctx.strokeStyle = '#35472f'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#d6bd7e'; ctx.fillRect(-2, -3, 4, 21);
+    // Head.
+    ctx.fillStyle = '#edb47e'; ctx.beginPath(); ctx.arc(0, -15, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#885b3d'; ctx.lineWidth = 1.5; ctx.stroke();
+    // Face and moustache.
+    ctx.fillStyle = '#26313a';
+    ctx.beginPath(); ctx.arc(-4, -17, 1.6, 0, Math.PI * 2); ctx.arc(4, -17, 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#523729'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(-5, -9); ctx.quadraticCurveTo(0, -5, 5, -9); ctx.stroke();
+    // Oversized safari hat.
+    ctx.fillStyle = '#d0a65d';
+    ctx.beginPath(); ctx.ellipse(0, -28, 19, 5, 0, 0, Math.PI * 2); ctx.fill();
+    roundedRect(ctx, -11, -39, 22, 12, 5); ctx.fill();
+    ctx.fillStyle = '#7f613c'; ctx.fillRect(-10, -31, 20, 3);
+    // Binoculars.
+    ctx.fillStyle = '#293e48';
+    ctx.beginPath(); ctx.arc(-8, -13, 3.2, 0, Math.PI * 2); ctx.arc(8, -13, 3.2, 0, Math.PI * 2); ctx.fill();
+    if (target.tagged) {
+      ctx.rotate(-body.angle);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 18px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText('✦', 0, -42);
+    }
+    ctx.restore();
+  }
+
+  function drawTruck(body) {
+    ctx.save(); ctx.translate(body.position.x, body.position.y); ctx.rotate(body.angle);
+    // Wheels.
+    for (const x of [-17, 17]) {
+      ctx.fillStyle = '#222b36'; ctx.beginPath(); ctx.arc(x, 11, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#aeb8bd'; ctx.beginPath(); ctx.arc(x, 11, 3, 0, Math.PI * 2); ctx.fill();
+    }
+    // Truck chassis and cabin.
+    ctx.fillStyle = '#e34d36';
+    roundedRect(ctx, -28, -8, 56, 19, 5); ctx.fill();
+    ctx.fillStyle = '#ff9b42';
+    roundedRect(ctx, 3, -21, 21, 17, 4); ctx.fill();
+    ctx.fillStyle = '#bfeeff';
+    ctx.beginPath(); ctx.moveTo(7, -18); ctx.lineTo(19, -18); ctx.lineTo(19, -7); ctx.lineTo(7, -7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#a92e2e'; ctx.fillRect(-23, -4, 25, 5);
+    ctx.fillStyle = '#ffe8a3'; ctx.fillRect(23, -3, 4, 5);
+    ctx.strokeStyle = '#812c2b'; ctx.lineWidth = 2; roundedRect(ctx, -28, -8, 56, 19, 5); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawAimGuide() {
+    if (!dragging || !currentTruck) return;
+    const dx = SLING.x - currentTruck.position.x;
+    const dy = SLING.y - currentTruck.position.y;
+    const vx = dx * .19, vy = dy * .19;
+    ctx.save();
+    ctx.setLineDash([5, 8]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.8)';
+    ctx.beginPath();
+    for (let i = 0; i <= 14; i++) {
+      const t = i * 4;
+      const x = currentTruck.position.x + vx * t;
+      const y = currentTruck.position.y + vy * t + .5 * .0018 * t * t * 60;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke(); ctx.restore();
+  }
+
+  function draw() {
+    drawBackground();
+    drawAimGuide();
+    drawSlingshot();
+
+    // Draw the dynamic and static game objects.
+    for (const block of blocks) drawWood(block);
+    for (const target of hunters) drawHunter(target);
+    for (const truck of trucks) {
+      if (truck.position.x > -100 && truck.position.x < WIDTH + 100 && truck.position.y < HEIGHT + 100) drawTruck(truck);
+    }
+
+    // A small sign makes the villains' camp easy to identify.
+    ctx.save();
+    ctx.translate(884, 430);
+    ctx.fillStyle = '#70482d'; ctx.fillRect(-4, 0, 8, 118);
+    ctx.fillStyle = '#f2d28c'; ctx.strokeStyle = '#78502e'; ctx.lineWidth = 3;
+    roundedRect(ctx, -68, -42, 136, 45, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#59402e'; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('HUNTERS', 0, -23); ctx.fillText('LOOKOUT', 0, -6);
+    ctx.restore();
+
+    if (levelState === 'won' || levelState === 'lost') {
+      ctx.fillStyle = 'rgba(9, 22, 43, .23)'; ctx.fillRect(0, 0, WIDTH, HEIGHT);
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = '900 48px system-ui';
+      ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 12;
+      ctx.fillText(levelState === 'won' ? 'LEVEL CLEAR!' : 'TRY AGAIN!', WIDTH / 2, 175);
+      ctx.shadowBlur = 0;
+      ctx.font = '700 20px system-ui';
+      ctx.fillText(levelState === 'won' ? `Final score: ${score}` : 'Press Restart level to have another go.', WIDTH / 2, 212);
+    }
+  }
+
+  function frame(time) {
+    const delta = lastTime ? Math.min(time - lastTime, 33.3) : 16.67;
+    lastTime = time;
+    if (levelState === 'playing') {
+      Engine.update(engine, delta);
+      checkHunters();
+      checkAmmo();
+    }
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  resetButton.addEventListener('click', buildLevel);
+  buildLevel();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

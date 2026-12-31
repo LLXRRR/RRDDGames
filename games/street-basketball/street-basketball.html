@@ -72,7 +72,7 @@ footer{text-align:center;padding:22px;color:#58758d;font:10px Orbitron,sans-seri
     <div class="hero-copy">
       <div class="eyebrow">RRDDGAMES ORIGINAL · ARCADE</div>
       <h1>STREET BASKETBALL</h1>
-      <p class="subtitle">One ball. One hoop. Bounce off the rim, time your boosts and build the longest scoring streak.</p>
+      <p class="subtitle">One ball. One hoop. Time your boosts, use the rim and build the longest scoring streak.</p>
       <span class="pill">TWO WAYS TO PLAY · ONE-TOUCH ARCADE</span>
     </div>
     <div class="hero-mark" aria-hidden="true">🏀</div>
@@ -95,15 +95,15 @@ footer{text-align:center;padding:22px;color:#58758d;font:10px Orbitron,sans-seri
   </section>
   <div class="panel howto">
     <strong>HOW TO PLAY</strong><br>
-    Tap / click the court or press SPACE / ↑ to boost the ball upwards.<br>
-    The ball travels towards the hoop automatically. Tap any time to give it an upward boost. Score by passing down through the ring; the rim, backboard and floor all bounce the ball back into play.<br>
+    Tap / click anywhere on the court or press SPACE / ↑ to launch or boost the ball.<br>
+    Each tap adds a short upward and forward impulse. Gravity brings the ball back down, and floor bounces gradually lose energy. A missed ball stays where its physics takes it: it never wraps around or resets just because it leaves the visible arena. The ball resets for the next attempt only after a basket.<br>
     Hoops alternate between the right and left sides after every basket. The 3-Minute Mode is timed; Infinite Mode has no timer.
   </div>
 </section>
 
 <section id="gameView" class="hidden">
   <div class="game-heading">
-    <div><div class="eyebrow" id="modeLabel">3-MINUTE CHALLENGE</div><h1>STREET BASKETBALL</h1><p class="subtitle">Tap to boost the ball. Rebound off the rim, backboard and court floor.</p></div>
+    <div><div class="eyebrow" id="modeLabel">3-MINUTE CHALLENGE</div><h1>STREET BASKETBALL</h1><p class="subtitle">Tap to give the ball a short upward and forward boost. Misses are never reset.</p></div>
     <button class="secondary" id="menuBtn">← MENU</button>
   </div>
   <div class="game-container">
@@ -119,16 +119,21 @@ footer{text-align:center;padding:22px;color:#58758d;font:10px Orbitron,sans-seri
       <button class="secondary" id="restartBtn">RESTART</button>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <p class="hint">TAP / CLICK / SPACE / ARROW UP TO BOOST · RIM, BACKBOARD AND FLOOR ALL REBOUND</p>
+    <p class="hint">TAP / CLICK / SPACE / ARROW UP TO BOOST · NO WRAPPING OR MISS RESET</p>
   </div>
 </section>
 </main>
 <footer>RRDDGAMES · PLAY BEYOND THE ORDINARY</footer>
 <script>
+'use strict';
+
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
-const W = canvas.width, H = canvas.height;
-const FLOOR = 466, BALL_R = 16;
+const W = canvas.width;
+const H = canvas.height;
+const FLOOR = 466;
+const BALL_R = 16;
+
 const menuView = document.getElementById('menuView');
 const gameView = document.getElementById('gameView');
 const scoreText = document.getElementById('scoreText');
@@ -172,8 +177,7 @@ let state = 'menu'; // menu, running, paused, over
 let score = 0;
 let targetSide = 'right';
 let elapsed = 0;
-let hoopPassed = false;
-let hoop = {x:748,y:300,baseY:300,phase:0,amplitude:35,frequency:1};
+let hoop = {x:748,y:305,baseY:305,phase:0,amplitude:42,frequency:0.9};
 let ball = {x:110,y:FLOOR-BALL_R,vx:0,vy:0,launched:false};
 let lastTime = 0;
 let animationId = null;
@@ -181,25 +185,41 @@ let basketFlash = 0;
 let toastTimer = null;
 
 function safeRead(key, fallback) {
-  try { const raw = localStorage.getItem(key); return raw === null ? fallback : raw; }
-  catch (error) { return fallback; }
+  try {
+    const raw = localStorage.getItem(key);
+    return raw === null ? fallback : raw;
+  } catch (error) {
+    return fallback;
+  }
 }
-function safeWrite(key, value) { try { localStorage.setItem(key, value); } catch (error) {} }
+
+function safeWrite(key, value) {
+  try { localStorage.setItem(key, value); } catch (error) {}
+}
+
 function loadProgress() {
   coins = Math.max(0, Number(safeRead(STORAGE.coins, '0')) || 0);
   best = Math.max(0, Number(safeRead(STORAGE.best, '0')) || 0);
   timedBest = Math.max(0, Number(safeRead(STORAGE.timedBest, String(best))) || 0);
   infiniteBest = Math.max(0, Number(safeRead(STORAGE.infiniteBest, String(best))) || 0);
+
   try {
     const parsed = JSON.parse(safeRead(STORAGE.unlocked, '["classic"]'));
-    if (Array.isArray(parsed)) unlockedBalls = ['classic', ...parsed.filter(id => BALLS.some(ballSkin => ballSkin.id === id))];
+    if (Array.isArray(parsed)) {
+      unlockedBalls = ['classic', ...parsed.filter(id => BALLS.some(skin => skin.id === id))];
+    }
     unlockedBalls = [...new Set(unlockedBalls)];
-  } catch (error) { unlockedBalls = ['classic']; }
+  } catch (error) {
+    unlockedBalls = ['classic'];
+  }
+
   const savedSelected = safeRead(STORAGE.selected, 'classic');
   if (unlockedBalls.includes(savedSelected)) selectedBallId = savedSelected;
+
   updateWalletUI();
   renderShop();
 }
+
 function saveProgress() {
   safeWrite(STORAGE.coins, String(coins));
   safeWrite(STORAGE.best, String(Math.max(timedBest, infiniteBest, best)));
@@ -208,65 +228,89 @@ function saveProgress() {
   safeWrite(STORAGE.unlocked, JSON.stringify(unlockedBalls));
   safeWrite(STORAGE.selected, selectedBallId);
 }
+
 function updateWalletUI() {
   menuCoins.textContent = coins;
   shopCoins.textContent = coins;
   menuBest.textContent = Math.max(timedBest, infiniteBest, best);
-  if (coinsText) coinsText.textContent = coins;
-  if (bestText) bestText.textContent = best;
+  coinsText.textContent = coins;
+  bestText.textContent = currentModeBest();
 }
+
 function renderShop() {
   shopGrid.innerHTML = '';
+
   for (const item of BALLS) {
     const owned = unlockedBalls.includes(item.id);
     const equipped = selectedBallId === item.id;
     const card = document.createElement('div');
     card.className = `ball-card${equipped ? ' equipped' : ''}`;
+
     const preview = document.createElement('div');
     preview.className = 'ball-preview';
     preview.style.setProperty('--ball-color', item.color);
     preview.style.setProperty('--ball-dark', item.dark);
     preview.style.setProperty('--ball-accent', item.accent);
     preview.style.setProperty('--ball-glow', item.glow);
-    const name = document.createElement('h3'); name.textContent = item.name;
+
+    const name = document.createElement('h3');
+    name.textContent = item.name;
+
     const stateLabel = document.createElement('small');
     stateLabel.textContent = equipped ? '✓ EQUIPPED' : owned ? 'OWNED · READY' : `${item.cost} COINS`;
+
     const action = document.createElement('button');
     action.type = 'button';
     action.textContent = equipped ? 'EQUIPPED' : owned ? 'EQUIP' : `BUY · ${item.cost}`;
     action.disabled = equipped || (!owned && coins < item.cost);
+
     action.addEventListener('click', () => {
       if (unlockedBalls.includes(item.id)) {
         selectedBallId = item.id;
-        saveProgress(); renderShop();
+        saveProgress();
+        renderShop();
         showToast(`${item.name} EQUIPPED`);
       } else if (coins >= item.cost) {
         coins -= item.cost;
         unlockedBalls.push(item.id);
         selectedBallId = item.id;
-        saveProgress(); updateWalletUI(); renderShop();
+        saveProgress();
+        updateWalletUI();
+        renderShop();
         showToast(`${item.name} UNLOCKED!`);
       }
     });
-    card.append(preview,name,stateLabel,action);
+
+    card.append(preview, name, stateLabel, action);
     shopGrid.appendChild(card);
   }
 }
+
 function showToast(message) {
   toast.textContent = message;
   toast.classList.add('show');
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('show'), 1700);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 1400);
 }
+
 function stopLoop() {
   if (animationId !== null) cancelAnimationFrame(animationId);
   animationId = null;
 }
-function resetBall() {
+
+// This reset is used at the start of a new game and after a successful basket only.
+// A missed shot, floor landing, or leaving the visible canvas never calls this function.
+function resetBallForNextShot() {
   const startX = targetSide === 'right' ? 110 : W - 110;
-  ball = {x:startX,y:FLOOR-BALL_R,vx:0,vy:0,launched:false};
-  hoopPassed = false;
+  ball = {
+    x: startX,
+    y: FLOOR - BALL_R,
+    vx: 0,
+    vy: 0,
+    launched: false
+  };
 }
+
 function configureHoop() {
   targetSide = targetSide === 'right' ? 'left' : 'right';
   hoop.x = targetSide === 'right' ? 748 : 152;
@@ -274,16 +318,19 @@ function configureHoop() {
   hoop.phase = Math.random() * Math.PI * 2;
   hoop.amplitude = Math.min(42 + score * 1.8, 112);
   hoop.frequency = 0.9 + Math.min(score * 0.025, 1.25);
-  resetBall();
+  resetBallForNextShot();
 }
+
 function currentModeBest() {
   return gameMode === 'timed' ? timedBest : infiniteBest;
 }
+
 function updateModeBest() {
   if (gameMode === 'timed') timedBest = Math.max(timedBest, score);
   else infiniteBest = Math.max(infiniteBest, score);
   best = Math.max(timedBest, infiniteBest);
 }
+
 function startGame(mode = 'timed') {
   stopLoop();
   gameMode = mode;
@@ -293,8 +340,16 @@ function startGame(mode = 'timed') {
   basketFlash = 0;
   targetSide = 'right';
   best = currentModeBest();
-  hoop = {x:748,y:305,baseY:305,phase:Math.random()*Math.PI*2,amplitude:42,frequency:0.9};
-  resetBall();
+  hoop = {
+    x: 748,
+    y: 305,
+    baseY: 305,
+    phase: Math.random() * Math.PI * 2,
+    amplitude: 42,
+    frequency: 0.9
+  };
+
+  resetBallForNextShot();
   state = 'running';
   menuView.classList.add('hidden');
   gameView.classList.remove('hidden');
@@ -305,45 +360,77 @@ function startGame(mode = 'timed') {
   animationId = requestAnimationFrame(loop);
   draw();
 }
+
 function formatTime(seconds) {
   const total = Math.max(0, Math.ceil(seconds));
   const minutes = Math.floor(total / 60);
   const remainder = total % 60;
   return `${String(minutes).padStart(2,'0')}:${String(remainder).padStart(2,'0')}`;
 }
+
 function updateHUD() {
   scoreText.textContent = score;
   bestText.textContent = currentModeBest();
   coinsText.textContent = coins;
   timeText.textContent = gameMode === 'timed' ? formatTime(timeRemaining) : '∞';
 }
+
 function endGame(reason) {
   if (state === 'over') return;
   state = 'over';
   updateModeBest();
-  saveProgress(); updateWalletUI(); updateHUD();
+  saveProgress();
+  updateWalletUI();
+  updateHUD();
   showToast(reason || 'RUN FINISHED');
   draw();
 }
+
 function makeBasket() {
   score++;
   coins += 10;
   updateModeBest();
-  saveProgress(); updateWalletUI(); updateHUD();
+  saveProgress();
+  updateWalletUI();
+  updateHUD();
   basketFlash = 0.55;
   showToast('+1 POINT  ·  +10 COINS');
   configureHoop();
 }
+
+// A tap gives a small upward impulse and a forward impulse toward the current hoop.
+// It does not teleport the ball, even when the ball is off-screen or has landed.
 function boostBall() {
   if (state !== 'running') return;
-  // Every tap gives a clear upward impulse, even while the ball is already moving.
-  ball.launched = true;
+
   const direction = targetSide === 'right' ? 1 : -1;
-  if (Math.abs(ball.vx) < 40) ball.vx = direction * (285 + Math.min(score * 3, 100));
-  else if (ball.vx * direction < 0) ball.vx = direction * Math.max(220, Math.abs(ball.vx));
-  ball.vy = Math.min(ball.vy, 0) - 285;
-  ball.vy = Math.max(-650, ball.vy);
+
+  if (!ball.launched) {
+    // First tap, or a tap after the ball has naturally come to rest.
+    ball.launched = true;
+    ball.vx = direction * 220;
+    ball.vy = -310;
+    return;
+  }
+
+  // Each later tap nudges the ball forward and upward.
+  const FORWARD_TAP = 38;
+  const UPWARD_TAP = 165;
+  const MAX_HORIZONTAL_SPEED = 420;
+  const MAX_UPWARD_SPEED = 900;
+
+  ball.vx = Math.max(
+    -MAX_HORIZONTAL_SPEED,
+    Math.min(MAX_HORIZONTAL_SPEED, ball.vx + direction * FORWARD_TAP)
+  );
+
+  // Ensure a tap gives an upward impulse even if the ball was descending.
+  ball.vy = Math.max(
+    -MAX_UPWARD_SPEED,
+    Math.min(-250, ball.vy - UPWARD_TAP)
+  );
 }
+
 function circleRectCollision(cx, cy, radius, rx, ry, rw, rh) {
   const nearestX = Math.max(rx, Math.min(cx, rx + rw));
   const nearestY = Math.max(ry, Math.min(cy, ry + rh));
@@ -351,78 +438,118 @@ function circleRectCollision(cx, cy, radius, rx, ry, rw, rh) {
   const dy = cy - nearestY;
   return dx * dx + dy * dy <= radius * radius;
 }
-function reboundFromRim(nx, ny) {
-  // Push the ball outside the rim.
-  const length = Math.hypot(nx, ny) || 1;
-  nx /= length;
-  ny /= length;
 
-  const impactSpeed = ball.vx * nx + ball.vy * ny;
-
-  if (impactSpeed < 0) {
-    const bounceStrength = 1.75;
-
-    ball.vx -= bounceStrength * impactSpeed * nx;
-    ball.vy -= bounceStrength * impactSpeed * ny;
-  }
-
-  // Keep the ball outside the rim.
-  ball.x += nx * 3;
-  ball.y += ny * 3;
-
-  hoopPassed = true;
-  showToast('RIM REBOUND');
-}
-function checkRimCollision() {
-  // The two outer edges of the basketball rim.
+// The rim is represented by two separate contact points. The swept-path test
+// checks the ball's movement between substeps, not just its final position.
+function checkRimCollision(previousX, previousY, previousHoopY, stepDt) {
   const rimPoints = [
-    { x: hoop.x - 32, y: hoop.y },
-    { x: hoop.x + 32, y: hoop.y }
+    {x: hoop.x - 32, yOffset: 0},
+    {x: hoop.x + 32, yOffset: 0}
   ];
 
-  const collisionRadius = BALL_R + 6;
+  const rimVelocityY = stepDt > 0
+    ? (hoop.y - previousHoopY) / stepDt
+    : 0;
 
-  for (const point of rimPoints) {
-    const dx = ball.x - point.x;
-    const dy = ball.y - point.y;
-    const distance = Math.hypot(dx, dy);
+  const collisionRadius = BALL_R + 4;
+  const restitution = 0.78;
 
-    if (distance < collisionRadius) {
-      const nx = distance > 0.001 ? dx / distance : -1;
-      const ny = distance > 0.001 ? dy / distance : 0;
+  for (const rim of rimPoints) {
+    const startX = previousX - rim.x;
+    const startY = previousY - (previousHoopY + rim.yOffset);
+    const endX = ball.x - rim.x;
+    const endY = ball.y - (hoop.y + rim.yOffset);
+    const moveX = endX - startX;
+    const moveY = endY - startY;
+    const moveLengthSquared = moveX * moveX + moveY * moveY;
 
-      const velocityTowardRim =
-        ball.vx * nx + ball.vy * ny;
-
-      // Only bounce if the ball is moving into the rim.
-      if (velocityTowardRim < 0) {
-        const overlap = collisionRadius - distance;
-
-        ball.x += nx * (overlap + 1);
-        ball.y += ny * (overlap + 1);
-
-        reboundFromRim(nx, ny);
-        return true;
-      }
+    let t = 0;
+    if (moveLengthSquared > 0.000001) {
+      t = -(startX * moveX + startY * moveY) / moveLengthSquared;
+      t = Math.max(0, Math.min(1, t));
     }
+
+    const closestX = startX + moveX * t;
+    const closestY = startY + moveY * t;
+    const distance = Math.hypot(closestX, closestY);
+
+    if (distance >= collisionRadius) continue;
+
+    let nx;
+    let ny;
+    if (distance > 0.001) {
+      nx = closestX / distance;
+      ny = closestY / distance;
+    } else {
+      const length = Math.hypot(moveX, moveY) || 1;
+      nx = -moveX / length;
+      ny = -moveY / length;
+    }
+
+    const relativeVelocityY = ball.vy - rimVelocityY;
+    const impactSpeed = ball.vx * nx + relativeVelocityY * ny;
+
+    // Do not bounce a ball that is already moving away from this rim part.
+    if (impactSpeed >= 0) continue;
+
+    ball.vx -= (1 + restitution) * impactSpeed * nx;
+    const newRelativeVelocityY = relativeVelocityY - (1 + restitution) * impactSpeed * ny;
+    ball.vy = newRelativeVelocityY + rimVelocityY;
+
+    // Resolve overlap at the current rim position.
+    ball.x = rim.x + nx * (collisionRadius + 0.8);
+    ball.y = hoop.y + rim.yOffset + ny * (collisionRadius + 0.8);
+
+    showToast('RIM REBOUND');
+    return true;
   }
 
   return false;
 }
+
+function checkBasketCrossing(previousX, previousY, previousVy, previousHoopY, direction) {
+  const crossedHoop = direction > 0
+    ? previousX < hoop.x && ball.x >= hoop.x
+    : previousX > hoop.x && ball.x <= hoop.x;
+
+  if (!crossedHoop) return false;
+
+  const movementX = ball.x - previousX;
+  if (Math.abs(movementX) < 0.000001) return false;
+
+  const fraction = (hoop.x - previousX) / movementX;
+  const crossingY = previousY + (ball.y - previousY) * fraction;
+  const crossingVy = previousVy + (ball.vy - previousVy) * fraction;
+  const crossingHoopY = previousHoopY + (hoop.y - previousHoopY) * fraction;
+
+  // This is the open scoring channel under the rim. The ball must be descending.
+  const basketTop = crossingHoopY + 11;
+  const basketBottom = crossingHoopY + 39;
+  const hasPassedThroughOpening =
+    crossingVy > 0 &&
+    crossingY >= basketTop &&
+    crossingY <= basketBottom;
+
+  if (hasPassedThroughOpening) {
+    makeBasket();
+    return true;
+  }
+
+  return false;
+}
+
 function update(dt) {
   elapsed += dt;
-
   basketFlash = Math.max(0, basketFlash - dt);
 
-  hoop.y = hoop.baseY +
-    Math.sin(elapsed * hoop.frequency + hoop.phase) *
-    hoop.amplitude;
+  const previousHoopYForFrame = hoop.y;
+  const nextHoopY = hoop.baseY +
+    Math.sin(elapsed * hoop.frequency + hoop.phase) * hoop.amplitude;
 
-  // Timer
   if (gameMode === 'timed') {
     timeRemaining = Math.max(0, timeRemaining - dt);
-
     if (timeRemaining <= 0) {
+      hoop.y = nextHoopY;
       updateHUD();
       endGame('TIME UP');
       return;
@@ -430,273 +557,393 @@ function update(dt) {
   }
 
   if (!ball.launched) {
+    hoop.y = nextHoopY;
     updateHUD();
     return;
   }
 
-  // Save previous position for collision detection.
-  const previousX = ball.x;
-  const previousY = ball.y;
-
-  // Physics
-  ball.x += ball.vx * dt;
-
-  ball.vy += 980 * dt;
-  ball.y += ball.vy * dt;
-
   const direction = targetSide === 'right' ? 1 : -1;
+  const GRAVITY = 980;
+  const estimatedTravel =
+    Math.hypot(ball.vx, ball.vy) * dt + 0.5 * GRAVITY * dt * dt;
+  const substeps = Math.max(1, Math.ceil(estimatedTravel / 4));
+  const stepDt = dt / substeps;
 
-  // ==================================
-  // 1. RIM COLLISION
-  // ==================================
+  for (let step = 0; step < substeps; step++) {
+    const oldHoopY = hoop.y;
+    const progress = (step + 1) / substeps;
+    hoop.y = previousHoopYForFrame + (nextHoopY - previousHoopYForFrame) * progress;
 
-  let rimHit = false;
+    const previousX = ball.x;
+    const previousY = ball.y;
+    const previousVy = ball.vy;
 
-  if (!hoopPassed) {
-    rimHit = checkRimCollision();
-  }
+    // Gravity and movement. There are deliberately no side or top boundaries.
+    ball.vy += GRAVITY * stepDt;
+    ball.x += ball.vx * stepDt;
+    ball.y += ball.vy * stepDt;
 
-  // ==================================
-  // 2. BASKET DETECTION
-  // ==================================
+    // Very slight air drag, so horizontal speed does not remain perfectly constant forever.
+    ball.vx *= Math.pow(0.999, stepDt * 60);
 
-  if (!rimHit && !hoopPassed) {
-    const crossedHoop =
-      direction > 0
-        ? previousX < hoop.x && ball.x >= hoop.x
-        : previousX > hoop.x && ball.x <= hoop.x;
+    // Check a clean basket before rim/board response. A valid downward pass is a score.
+    if (checkBasketCrossing(previousX, previousY, previousVy, oldHoopY, direction)) {
+      updateHUD();
+      return;
+    }
 
-    if (crossedHoop) {
-      const fraction =
-        (hoop.x - previousX) /
-        (ball.x - previousX || 1);
+    // Separate rim contacts.
+    const rimHit = checkRimCollision(previousX, previousY, oldHoopY, stepDt);
 
-      const crossY =
-        previousY + (ball.y - previousY) * fraction;
+    // Backboard is a separate rectangular collision object.
+    let boardHit = false;
+    if (!rimHit) {
+      const boardX = targetSide === 'right' ? 818 : 72;
+      const boardY = hoop.y - 57;
+      const boardLeft = boardX - 5;
+      const movingTowardBoard = ball.vx * direction > 0;
 
-      const descending = ball.vy > 0;
+      if (
+        movingTowardBoard &&
+        circleRectCollision(ball.x, ball.y, BALL_R, boardLeft, boardY, 10, 78)
+      ) {
+        boardHit = true;
 
-      // A wider but still controlled scoring window.
-      const basketTop = hoop.y + 8;
-      const basketBottom = hoop.y + 35;
+        if (targetSide === 'right') {
+          ball.x = boardLeft - BALL_R - 1;
+        } else {
+          ball.x = boardLeft + 10 + BALL_R + 1;
+        }
 
-      const cleanBasket =
-        descending &&
-        crossY >= basketTop &&
-        crossY <= basketBottom;
-
-      if (cleanBasket) {
-        makeBasket();
-        return;
+        ball.vx = -direction * Math.max(150, Math.abs(ball.vx) * 0.78);
+        ball.vy *= 0.92;
+        showToast('BACKBOARD REBOUND');
       }
     }
-  }
 
-  // ==================================
-  // 3. BACKBOARD COLLISION
-  // ==================================
+    // Floor bounce: each impact loses energy. A very small bounce settles in place;
+    // it does not reset the ball to its original shooting position.
+    if (ball.y + BALL_R >= FLOOR) {
+      ball.y = FLOOR - BALL_R;
 
-  const boardX = targetSide === 'right' ? 818 : 72;
-  const boardY = hoop.y - 57;
+      if (ball.vy > 0) {
+        const impactSpeed = ball.vy;
+        const FLOOR_RESTITUTION = 0.42;
+        const nextBounceSpeed = impactSpeed * FLOOR_RESTITUTION;
 
-  const boardLeft = boardX - 5;
-  const movingTowardBoard = ball.vx * direction > 0;
+        if (nextBounceSpeed < 55) {
+          ball.vy = 0;
+          ball.vx *= Math.pow(0.18, stepDt);
 
-  if (
-    movingTowardBoard &&
-    circleRectCollision(
-      ball.x,
-      ball.y,
-      BALL_R,
-      boardLeft,
-      boardY,
-      10,
-      78
-    )
-  ) {
-    if (targetSide === 'right') {
-      ball.x = boardLeft - BALL_R - 1;
-    } else {
-      ball.x = boardLeft + 10 + BALL_R + 1;
+          if (Math.abs(ball.vx) < 12) {
+            ball.vx = 0;
+            ball.launched = false;
+            break;
+          }
+        } else {
+          ball.vy = -nextBounceSpeed;
+          ball.vx *= 0.88;
+          if (impactSpeed > 150) showToast('FLOOR BOUNCE');
+        }
+      }
     }
 
-    // Always bounce away from the backboard.
-    ball.vx = -direction *
-      Math.max(220, Math.abs(ball.vx) * 0.85);
-
-    // Add a little vertical rebound.
-    if (ball.y < hoop.y) {
-      ball.vy = Math.min(ball.vy, -220);
-    } else {
-      ball.vy = Math.max(ball.vy, 180);
-    }
-
-    hoopPassed = true;
-
-    showToast('BACKBOARD REBOUND');
+    // A hit on the rim or board does not stop the ball from being played again.
+    // Variables are kept separate intentionally so each object has its own collision.
+    void boardHit;
   }
 
-  // ==================================
-  // 4. SIDE WALL COLLISION
-  // ==================================
-
-  if (ball.x - BALL_R < 24) {
-    ball.x = 24 + BALL_R;
-    ball.vx = Math.abs(ball.vx) * 0.84;
-  }
-
-  if (ball.x + BALL_R > W - 24) {
-    ball.x = W - 24 - BALL_R;
-    ball.vx = -Math.abs(ball.vx) * 0.84;
-  }
-
-  // ==================================
-  // 5. FLOOR BOUNCE
-  // ==================================
-
-  if (ball.y + BALL_R >= FLOOR) {
-    ball.y = FLOOR - BALL_R;
-
-    if (ball.vy > 0) {
-      ball.vy = -Math.max(
-        300,
-        Math.min(560, ball.vy * 0.78)
-      );
-
-      showToast('FLOOR BOUNCE');
-    }
-  }
-
+  hoop.y = nextHoopY;
   updateHUD();
 }
+
 function drawBackground() {
-  const gradient = ctx.createLinearGradient(0,0,0,H);
-  gradient.addColorStop(0,'#071629'); gradient.addColorStop(1,'#101e34');
-  ctx.fillStyle = gradient; ctx.fillRect(0,0,W,H);
-  // Distant city lights
-  for (let i=0;i<26;i++) {
-    const x = i*37+8, height = 45+(i*29%95);
-    ctx.fillStyle = i%3===0 ? 'rgba(40,220,255,.11)' : 'rgba(160,190,220,.07)';
-    ctx.fillRect(x,FLOOR-height,22,height);
-    for (let wy=FLOOR-height+12;wy<FLOOR-10;wy+=18) {
-      ctx.fillStyle='rgba(40,220,255,.22)'; ctx.fillRect(x+6,wy,3,4); ctx.fillRect(x+14,wy,3,4);
+  const gradient = ctx.createLinearGradient(0, 0, 0, H);
+  gradient.addColorStop(0, '#071629');
+  gradient.addColorStop(1, '#101e34');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, W, H);
+
+  // Distant city lights.
+  for (let i = 0; i < 26; i++) {
+    const x = i * 37 + 8;
+    const height = 45 + (i * 29 % 95);
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(40,220,255,.11)' : 'rgba(160,190,220,.07)';
+    ctx.fillRect(x, FLOOR - height, 22, height);
+    for (let wy = FLOOR - height + 12; wy < FLOOR - 10; wy += 18) {
+      ctx.fillStyle = 'rgba(40,220,255,.22)';
+      ctx.fillRect(x + 6, wy, 3, 4);
+      ctx.fillRect(x + 14, wy, 3, 4);
     }
   }
-  // Court floor
-  ctx.fillStyle='#111e31'; ctx.fillRect(0,FLOOR,W,H-FLOOR);
-  ctx.strokeStyle='rgba(40,220,255,.6)'; ctx.lineWidth=3; ctx.shadowColor='#28dcff'; ctx.shadowBlur=12;
-  ctx.beginPath(); ctx.moveTo(0,FLOOR); ctx.lineTo(W,FLOOR); ctx.stroke(); ctx.shadowBlur=0;
-  ctx.strokeStyle='rgba(40,220,255,.18)'; ctx.lineWidth=2;
-  ctx.beginPath(); ctx.moveTo(W/2,FLOOR); ctx.lineTo(W/2,H); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(W/2,FLOOR+35,110,28,0,0,Math.PI*2); ctx.stroke();
-  // Subtle scan lines
-  ctx.strokeStyle='rgba(255,255,255,.025)'; ctx.lineWidth=1;
-  for(let y=20;y<FLOOR;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+  // Court floor.
+  ctx.fillStyle = '#111e31';
+  ctx.fillRect(0, FLOOR, W, H - FLOOR);
+  ctx.strokeStyle = 'rgba(40,220,255,.6)';
+  ctx.lineWidth = 3;
+  ctx.shadowColor = '#28dcff';
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.moveTo(0, FLOOR);
+  ctx.lineTo(W, FLOOR);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  ctx.strokeStyle = 'rgba(40,220,255,.18)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(W / 2, FLOOR);
+  ctx.lineTo(W / 2, H);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(W / 2, FLOOR + 35, 110, 28, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Subtle scan lines.
+  ctx.strokeStyle = 'rgba(255,255,255,.025)';
+  ctx.lineWidth = 1;
+  for (let y = 20; y < FLOOR; y += 40) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
 }
+
 function drawHoop() {
   const right = targetSide === 'right';
   const boardX = right ? 818 : 72;
   const poleX = right ? 844 : 56;
+
   ctx.save();
-  // Pole and base
-  ctx.strokeStyle='#8ca8bf'; ctx.lineWidth=7; ctx.lineCap='round';
-  ctx.beginPath(); ctx.moveTo(poleX,hoop.y+18); ctx.lineTo(poleX,FLOOR); ctx.stroke();
-  ctx.fillStyle='#36516b'; ctx.fillRect(poleX-18,FLOOR-7,36,7);
-  // Backboard
-  ctx.shadowColor='#28dcff'; ctx.shadowBlur=12;
-  ctx.fillStyle='rgba(28,72,99,.78)'; ctx.strokeStyle='#91dff3'; ctx.lineWidth=4;
-  ctx.fillRect(boardX-5,hoop.y-57,10,78); ctx.strokeRect(boardX-5,hoop.y-57,10,78);
-  ctx.shadowBlur=0;
-  // Support arm
-  ctx.strokeStyle='#9fc0d4'; ctx.lineWidth=5;
-  ctx.beginPath(); ctx.moveTo(boardX,hoop.y-7); ctx.lineTo(right?hoop.x+26:hoop.x-26,hoop.y-7); ctx.stroke();
-  // Net
-  ctx.strokeStyle='rgba(210,235,245,.78)'; ctx.lineWidth=1.6;
-  for(let i=-3;i<=3;i++){
-    const startX=hoop.x+i*9;
-    const endX=hoop.x+i*5;
-    ctx.beginPath(); ctx.moveTo(startX,hoop.y+3); ctx.lineTo(endX,hoop.y+40); ctx.stroke();
+
+  // Pole and base.
+  ctx.strokeStyle = '#8ca8bf';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(poleX, hoop.y + 18);
+  ctx.lineTo(poleX, FLOOR);
+  ctx.stroke();
+  ctx.fillStyle = '#36516b';
+  ctx.fillRect(poleX - 18, FLOOR - 7, 36, 7);
+
+  // Backboard.
+  ctx.shadowColor = '#28dcff';
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = 'rgba(28,72,99,.78)';
+  ctx.strokeStyle = '#91dff3';
+  ctx.lineWidth = 4;
+  ctx.fillRect(boardX - 5, hoop.y - 57, 10, 78);
+  ctx.strokeRect(boardX - 5, hoop.y - 57, 10, 78);
+  ctx.shadowBlur = 0;
+
+  // Support arm.
+  ctx.strokeStyle = '#9fc0d4';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(boardX, hoop.y - 7);
+  ctx.lineTo(right ? hoop.x + 26 : hoop.x - 26, hoop.y - 7);
+  ctx.stroke();
+
+  // Net.
+  ctx.strokeStyle = 'rgba(210,235,245,.78)';
+  ctx.lineWidth = 1.6;
+  for (let i = -3; i <= 3; i++) {
+    const startX = hoop.x + i * 9;
+    const endX = hoop.x + i * 5;
+    ctx.beginPath();
+    ctx.moveTo(startX, hoop.y + 3);
+    ctx.lineTo(endX, hoop.y + 40);
+    ctx.stroke();
   }
-  ctx.beginPath(); ctx.moveTo(hoop.x-28,hoop.y+3); ctx.lineTo(hoop.x+28,hoop.y+3); ctx.stroke();
-  // Rim
-  ctx.shadowColor='#ff9d52'; ctx.shadowBlur=18; ctx.strokeStyle='#ff9d52'; ctx.lineWidth=7;
-  ctx.beginPath(); ctx.ellipse(hoop.x,hoop.y,35,9,0,0,Math.PI*2); ctx.stroke();
-  ctx.shadowBlur=0;
+  ctx.beginPath();
+  ctx.moveTo(hoop.x - 28, hoop.y + 3);
+  ctx.lineTo(hoop.x + 28, hoop.y + 3);
+  ctx.stroke();
+
+  // Rim and its two separate contact points.
+  ctx.shadowColor = '#ff9d52';
+  ctx.shadowBlur = 18;
+  ctx.strokeStyle = '#ff9d52';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.ellipse(hoop.x, hoop.y, 35, 9, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#ffd0a3';
+  for (const offset of [-32, 32]) {
+    ctx.beginPath();
+    ctx.arc(hoop.x + offset, hoop.y, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
   ctx.restore();
-}
-function drawBall() {
-  const skin = BALLS.find(item=>item.id===selectedBallId) || BALLS[0];
-  const x=ball.x,y=ball.y,r=BALL_R;
-  ctx.save();
-  ctx.shadowColor=skin.glow; ctx.shadowBlur=18;
-  const gradient=ctx.createRadialGradient(x-r*.35,y-r*.42,2,x,y,r*1.25);
-  gradient.addColorStop(0,skin.accent); gradient.addColorStop(.28,skin.color); gradient.addColorStop(1,skin.dark);
-  ctx.fillStyle=gradient; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
-  ctx.shadowBlur=0; ctx.strokeStyle='rgba(20,22,28,.88)'; ctx.lineWidth=2;
-  ctx.beginPath(); ctx.arc(x,y,r*.94,-1.12,1.12); ctx.stroke();
-  ctx.beginPath(); ctx.arc(x,y,r*.94,Math.PI-1.12,Math.PI+1.12); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x-r*.93,y); ctx.quadraticCurveTo(x,y-r*.25,x+r*.93,y); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x-r*.72,y-r*.58); ctx.quadraticCurveTo(x,y+r*.15,x+r*.72,y+r*.58); ctx.stroke();
-  if(skin.pattern==='galaxy'){
-    ctx.fillStyle='#fff'; for(let i=0;i<5;i++){const a=i*2.4;ctx.fillRect(x+Math.cos(a)*r*.55,y+Math.sin(a)*r*.55,2,2);}
-  }
-  if(skin.pattern==='inferno'){
-    ctx.strokeStyle='rgba(255,245,220,.85)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,r*.58,-.7,.7);ctx.stroke();
-  }
-  ctx.restore();
-}
-function drawOverlay(title,subtitle) {
-  ctx.save(); ctx.fillStyle='rgba(3,10,22,.72)';ctx.fillRect(0,0,W,H);
-  ctx.textAlign='center';ctx.shadowColor='#28dcff';ctx.shadowBlur=18;ctx.fillStyle='#fff';ctx.font='800 36px Orbitron';ctx.fillText(title,W/2,H/2-12);
-  ctx.shadowBlur=0;ctx.fillStyle='#b6d5e5';ctx.font='600 15px Inter';ctx.fillText(subtitle,W/2,H/2+23);ctx.restore();
-}
-function draw() {
-  drawBackground(); drawHoop();
-  if(ball.launched){
-    const trailX=ball.x-(targetSide==='right'?1:-1)*24;
-    ctx.fillStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.arc(trailX,ball.y+5,8,0,Math.PI*2);ctx.fill();
-  }
-  drawBall();
-  if(!ball.launched && state==='running'){
-    ctx.textAlign='center';ctx.fillStyle='#c4e5f1';ctx.font='700 12px Orbitron';
-    ctx.fillText('TAP TO SHOOT',ball.x,ball.y-34);
-  }
-  if(basketFlash>0){ctx.fillStyle=`rgba(40,220,255,${basketFlash*.16})`;ctx.fillRect(0,0,W,H);}
-  if(state==='paused') drawOverlay('PAUSED','Press P or RESUME to continue');
-  if(state==='over') drawOverlay(gameMode==='timed' && timeRemaining<=0 ? 'TIME UP' : 'RUN OVER',`Final score: ${score}  ·  Tap RESTART to play again`);
-}
-function loop(now) {
-  animationId=null;
-  if(state!=='running') return;
-  const dt=Math.min((now-lastTime)/1000,.035); lastTime=now;
-  update(dt); draw();
-  if(state==='running') animationId=requestAnimationFrame(loop);
-}
-function pauseGame() {
-  if(state==='running'){
-    state='paused';stopLoop();document.getElementById('pauseBtn').textContent='RESUME';draw();
-  }else if(state==='paused'){
-    state='running';document.getElementById('pauseBtn').textContent='PAUSE';lastTime=performance.now();animationId=requestAnimationFrame(loop);
-  }
-}
-function showMenu() {
-  stopLoop();state='menu';gameView.classList.add('hidden');menuView.classList.remove('hidden');
-  updateWalletUI();renderShop();
 }
 
-document.getElementById('timedStartBtn').addEventListener('click',()=>startGame('timed'));
-document.getElementById('infiniteStartBtn').addEventListener('click',()=>startGame('infinite'));
-document.getElementById('restartBtn').addEventListener('click',()=>startGame(gameMode));
-document.getElementById('menuBtn').addEventListener('click',showMenu);
-document.getElementById('pauseBtn').addEventListener('click',pauseGame);
-document.getElementById('shopFocusBtn').addEventListener('click',()=>document.getElementById('ballShop').scrollIntoView({behavior:'smooth',block:'center'}));
-canvas.addEventListener('pointerdown',event=>{event.preventDefault();boostBall();});
-canvas.addEventListener('contextmenu',event=>event.preventDefault());
-window.addEventListener('keydown',event=>{
-  if(['Space','ArrowUp','KeyW'].includes(event.code)){
-    if(state==='running'){event.preventDefault();boostBall();}
+function drawBall() {
+  const skin = BALLS.find(item => item.id === selectedBallId) || BALLS[0];
+  const x = ball.x;
+  const y = ball.y;
+  const r = BALL_R;
+
+  ctx.save();
+  ctx.shadowColor = skin.glow;
+  ctx.shadowBlur = 18;
+  const gradient = ctx.createRadialGradient(x - r * 0.35, y - r * 0.42, 2, x, y, r * 1.25);
+  gradient.addColorStop(0, skin.accent);
+  gradient.addColorStop(0.28, skin.color);
+  gradient.addColorStop(1, skin.dark);
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(20,22,28,.88)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, r * 0.94, -1.12, 1.12);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y, r * 0.94, Math.PI - 1.12, Math.PI + 1.12);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x - r * 0.93, y);
+  ctx.quadraticCurveTo(x, y - r * 0.25, x + r * 0.93, y);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x - r * 0.72, y - r * 0.58);
+  ctx.quadraticCurveTo(x, y + r * 0.15, x + r * 0.72, y + r * 0.58);
+  ctx.stroke();
+
+  if (skin.pattern === 'galaxy') {
+    ctx.fillStyle = '#fff';
+    for (let i = 0; i < 5; i++) {
+      const angle = i * 2.4;
+      ctx.fillRect(x + Math.cos(angle) * r * 0.55, y + Math.sin(angle) * r * 0.55, 2, 2);
+    }
   }
-  if(event.code==='KeyP')pauseGame();
+  if (skin.pattern === 'inferno') {
+    ctx.strokeStyle = 'rgba(255,245,220,.85)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.58, -0.7, 0.7);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawOverlay(title, subtitle) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(3,10,22,.72)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center';
+  ctx.shadowColor = '#28dcff';
+  ctx.shadowBlur = 18;
+  ctx.fillStyle = '#fff';
+  ctx.font = '800 36px Orbitron';
+  ctx.fillText(title, W / 2, H / 2 - 12);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#b6d5e5';
+  ctx.font = '600 15px Inter';
+  ctx.fillText(subtitle, W / 2, H / 2 + 23);
+  ctx.restore();
+}
+
+function draw() {
+  drawBackground();
+  drawHoop();
+
+  // The canvas clips the ball visually when it is outside the arena,
+  // but its physics continues and it is never wrapped or repositioned.
+  if (ball.launched && ball.x > -80 && ball.x < W + 80 && ball.y > -80 && ball.y < H + 80) {
+    const trailX = ball.x - (targetSide === 'right' ? 1 : -1) * 24;
+    ctx.fillStyle = 'rgba(255,255,255,.12)';
+    ctx.beginPath();
+    ctx.arc(trailX, ball.y + 5, 8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  drawBall();
+
+  if (!ball.launched && state === 'running') {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#c4e5f1';
+    ctx.font = '700 12px Orbitron';
+    ctx.fillText('TAP TO BOOST', ball.x, ball.y - 34);
+  }
+
+  if (basketFlash > 0) {
+    ctx.fillStyle = `rgba(40,220,255,${basketFlash * 0.16})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  if (state === 'paused') drawOverlay('PAUSED', 'Press P or RESUME to continue');
+  if (state === 'over') {
+    drawOverlay(
+      gameMode === 'timed' && timeRemaining <= 0 ? 'TIME UP' : 'RUN OVER',
+      `Final score: ${score}  ·  Tap RESTART to play again`
+    );
+  }
+}
+
+function loop(now) {
+  animationId = null;
+  if (state !== 'running') return;
+
+  const dt = Math.min((now - lastTime) / 1000, 0.035);
+  lastTime = now;
+  update(dt);
+  draw();
+
+  if (state === 'running') animationId = requestAnimationFrame(loop);
+}
+
+function pauseGame() {
+  if (state === 'running') {
+    state = 'paused';
+    stopLoop();
+    document.getElementById('pauseBtn').textContent = 'RESUME';
+    draw();
+  } else if (state === 'paused') {
+    state = 'running';
+    document.getElementById('pauseBtn').textContent = 'PAUSE';
+    lastTime = performance.now();
+    animationId = requestAnimationFrame(loop);
+  }
+}
+
+function showMenu() {
+  stopLoop();
+  state = 'menu';
+  gameView.classList.add('hidden');
+  menuView.classList.remove('hidden');
+  updateWalletUI();
+  renderShop();
+}
+
+document.getElementById('timedStartBtn').addEventListener('click', () => startGame('timed'));
+document.getElementById('infiniteStartBtn').addEventListener('click', () => startGame('infinite'));
+document.getElementById('restartBtn').addEventListener('click', () => startGame(gameMode));
+document.getElementById('menuBtn').addEventListener('click', showMenu);
+document.getElementById('pauseBtn').addEventListener('click', pauseGame);
+document.getElementById('shopFocusBtn').addEventListener('click', () => {
+  document.getElementById('ballShop').scrollIntoView({behavior:'smooth', block:'center'});
+});
+
+canvas.addEventListener('pointerdown', event => {
+  event.preventDefault();
+  boostBall();
+});
+canvas.addEventListener('contextmenu', event => event.preventDefault());
+
+window.addEventListener('keydown', event => {
+  if (['Space', 'ArrowUp', 'KeyW'].includes(event.code) && state === 'running') {
+    event.preventDefault();
+    boostBall();
+  }
+  if (event.code === 'KeyP') pauseGame();
 });
 
 loadProgress();
