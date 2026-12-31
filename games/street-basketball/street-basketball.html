@@ -96,14 +96,14 @@ footer{text-align:center;padding:22px;color:#58758d;font:10px Orbitron,sans-seri
   <div class="panel howto">
     <strong>HOW TO PLAY</strong><br>
     Tap / click anywhere on the court or press SPACE / ↑ to launch or boost the ball.<br>
-    Each tap adds a short upward and forward impulse. Gravity brings the ball back down, and floor bounces gradually lose energy. A missed ball stays where its physics takes it: it never wraps around or resets just because it leaves the visible arena. The ball resets for the next attempt only after a basket.<br>
+    Each tap adds a short upward and forward impulse towards the hoop. Gravity brings the ball back down, and floor bounces gradually lose energy. A missed ball keeps moving. After a basket, the hoop switches sides and the ball continues from its scoring position towards the new hoop. The ball wraps horizontally but never wraps at the top.<br>
     Hoops alternate between the right and left sides after every basket. The 3-Minute Mode is timed; Infinite Mode has no timer.
   </div>
 </section>
 
 <section id="gameView" class="hidden">
   <div class="game-heading">
-    <div><div class="eyebrow" id="modeLabel">3-MINUTE CHALLENGE</div><h1>STREET BASKETBALL</h1><p class="subtitle">Tap to give the ball a short upward and forward boost. Misses are never reset.</p></div>
+    <div><div class="eyebrow" id="modeLabel">3-MINUTE CHALLENGE</div><h1>STREET BASKETBALL</h1><p class="subtitle">Tap to launch or boost the ball. It wraps horizontally, but can fly above the arena.</p></div>
     <button class="secondary" id="menuBtn">← MENU</button>
   </div>
   <div class="game-container">
@@ -119,7 +119,7 @@ footer{text-align:center;padding:22px;color:#58758d;font:10px Orbitron,sans-seri
       <button class="secondary" id="restartBtn">RESTART</button>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <p class="hint">TAP / CLICK / SPACE / ARROW UP TO BOOST · NO WRAPPING OR MISS RESET</p>
+    <p class="hint">TAP / CLICK / SPACE / ARROW UP TO SHOOT OR BOOST · HORIZONTAL WRAP ONLY</p>
   </div>
 </section>
 </main>
@@ -133,6 +133,15 @@ const W = canvas.width;
 const H = canvas.height;
 const FLOOR = 466;
 const BALL_R = 16;
+
+// Shared dimensions for the rim and the clean-scoring lane.
+// The scoring lane is deliberately narrower than the whole net area,
+// so shots passing underneath the hoop are not counted.
+const RIM_HALF_WIDTH = 35;
+const RIM_COLLISION_RADIUS = BALL_R + 1.25;
+const SCORE_ENTRY_TOP = 18;
+const SCORE_ENTRY_BOTTOM = 36;
+const SCORE_ASSIST_TARGET = 27;
 
 const menuView = document.getElementById('menuView');
 const gameView = document.getElementById('gameView');
@@ -298,8 +307,8 @@ function stopLoop() {
   animationId = null;
 }
 
-// This reset is used at the start of a new game and after a successful basket only.
-// A missed shot, floor landing, or leaving the visible canvas never calls this function.
+// This reset is used only when a new game or restarted game begins.
+// Scoring, missing, floor contact, and leaving the visible canvas do not reset the ball.
 function resetBallForNextShot() {
   const startX = targetSide === 'right' ? 110 : W - 110;
   ball = {
@@ -318,7 +327,9 @@ function configureHoop() {
   hoop.phase = Math.random() * Math.PI * 2;
   hoop.amplitude = Math.min(42 + score * 1.8, 112);
   hoop.frequency = 0.9 + Math.min(score * 0.025, 1.25);
-  resetBallForNextShot();
+  hoop.y = hoop.baseY;
+  // Do not reset the ball here. After a basket, it continues from
+  // the scoring position and travels towards the newly selected hoop.
 }
 
 function currentModeBest() {
@@ -395,40 +406,55 @@ function makeBasket() {
   updateHUD();
   basketFlash = 0.55;
   showToast('+1 POINT  ·  +10 COINS');
+
+  // Switch to the next hoop without moving the ball back to a spawn point.
+  // Preserve its current position and vertical momentum, but redirect its
+  // horizontal momentum towards the new hoop immediately.
   configureHoop();
+
+  const directionToNewHoop = hoop.x >= ball.x ? 1 : -1;
+  const carriedSpeed = Math.max(180, Math.min(260, Math.abs(ball.vx) * 0.72));
+  ball.vx = directionToNewHoop * carriedSpeed;
+  ball.launched = true;
 }
 
-// A tap gives a small upward impulse and a forward impulse toward the current hoop.
-// It does not teleport the ball, even when the ball is off-screen or has landed.
+// Each tap gives a controlled, modest hop towards the current hoop.
+// The same launch strength is available again after the ball settles.
 function boostBall() {
   if (state !== 'running') return;
 
-  const direction = targetSide === 'right' ? 1 : -1;
+  const direction = hoop.x >= ball.x ? 1 : -1;
 
-  if (!ball.launched) {
-    // First tap, or a tap after the ball has naturally come to rest.
-    ball.launched = true;
-    ball.vx = direction * 220;
-    ball.vy = -310;
-    return;
-  }
+  const START_FORWARD_SPEED = 180;
+  const FORWARD_PER_TAP = 18;
+  const MAX_FORWARD_SPEED = 290;
 
-  // Each later tap nudges the ball forward and upward.
-  const FORWARD_TAP = 38;
-  const UPWARD_TAP = 165;
-  const MAX_HORIZONTAL_SPEED = 420;
-  const MAX_UPWARD_SPEED = 900;
+  const UPWARD_TAP = 300;
+  const MAX_UPWARD_SPEED = 720;
 
-  ball.vx = Math.max(
-    -MAX_HORIZONTAL_SPEED,
-    Math.min(MAX_HORIZONTAL_SPEED, ball.vx + direction * FORWARD_TAP)
+  // Always redirect the ball towards the current hoop. If it has just
+  // settled, it receives the same baseline launch as every other first tap.
+  const currentForwardSpeed = ball.vx * direction;
+  const nextForwardSpeed = Math.min(
+    MAX_FORWARD_SPEED,
+    Math.max(START_FORWARD_SPEED, currentForwardSpeed) + FORWARD_PER_TAP
   );
 
-  // Ensure a tap gives an upward impulse even if the ball was descending.
+  ball.vx = direction * nextForwardSpeed;
+
+  // A tap cancels downward motion, then adds a small upward impulse.
+  // This keeps each tap useful without the very large old launch arc.
   ball.vy = Math.max(
     -MAX_UPWARD_SPEED,
-    Math.min(-250, ball.vy - UPWARD_TAP)
+    Math.min(ball.vy, 0) - UPWARD_TAP
   );
+
+  ball.launched = true;
+}
+
+function getBoardX() {
+  // Keep the backboard 52 px from the hoop centre on either side.
+  return targetSide === 'right' ? 800 : 100;
 }
 
 function circleRectCollision(cx, cy, radius, rx, ry, rw, rh) {
@@ -441,24 +467,75 @@ function circleRectCollision(cx, cy, radius, rx, ry, rw, rh) {
 
 // The rim is represented by two separate contact points. The swept-path test
 // checks the ball's movement between substeps, not just its final position.
+function predictAtHoop() {
+  const direction = targetSide === 'right' ? 1 : -1;
+  const distance = (hoop.x - ball.x) * direction;
+  const forwardSpeed = ball.vx * direction;
+
+  if (distance <= 0 || forwardSpeed < 80) return null;
+
+  const flightTime = distance / forwardSpeed;
+  if (flightTime <= 0 || flightTime > 1.2) return null;
+
+  const predictedY = ball.y + ball.vy * flightTime +
+    0.5 * 980 * flightTime * flightTime;
+  const predictedVy = ball.vy + 980 * flightTime;
+  const predictedHoopY = hoop.baseY +
+    Math.sin((elapsed + flightTime) * hoop.frequency + hoop.phase) * hoop.amplitude;
+
+  return {
+    flightTime,
+    predictedY,
+    predictedVy,
+    relativeY: predictedY - predictedHoopY
+  };
+}
+
+// A gentle arcade shot-assist corrects small near-misses as the ball
+// approaches the hoop. It does not pull in distant or badly aimed shots.
+function applyShotAssist(dt) {
+  const direction = targetSide === 'right' ? 1 : -1;
+  const distance = (hoop.x - ball.x) * direction;
+  const forwardSpeed = ball.vx * direction;
+
+  if (distance <= 0 || distance > 145 || forwardSpeed < 120) return;
+
+  const prediction = predictAtHoop();
+  if (!prediction || prediction.flightTime > 0.55) return;
+  if (prediction.predictedVy <= 0) return;
+
+  const targetRelativeY = SCORE_ASSIST_TARGET;
+  const error = targetRelativeY - prediction.relativeY;
+
+  // Only help shots that are already reasonably close to the opening.
+  if (Math.abs(error) > 42) return;
+
+  const requiredVelocityChange = error / Math.max(prediction.flightTime, 0.08);
+  const limitedCorrection = Math.max(-260, Math.min(260, requiredVelocityChange));
+  const blend = 1 - Math.exp(-5.5 * dt);
+
+  ball.vy += limitedCorrection * blend;
+}
+
+// Two separate, slightly forgiving rim contact points. The swept-path
+// calculation prevents the ball from tunnelling through them between frames.
 function checkRimCollision(previousX, previousY, previousHoopY, stepDt) {
-  const rimPoints = [
-    {x: hoop.x - 32, yOffset: 0},
-    {x: hoop.x + 32, yOffset: 0}
+  const rimParts = [
+    {x: hoop.x - RIM_HALF_WIDTH, y: hoop.y},
+    {x: hoop.x + RIM_HALF_WIDTH, y: hoop.y}
   ];
 
   const rimVelocityY = stepDt > 0
     ? (hoop.y - previousHoopY) / stepDt
     : 0;
 
-  const collisionRadius = BALL_R + 4;
-  const restitution = 0.78;
+  const restitution = 0.72;
 
-  for (const rim of rimPoints) {
+  for (const rim of rimParts) {
     const startX = previousX - rim.x;
-    const startY = previousY - (previousHoopY + rim.yOffset);
+    const startY = previousY - previousHoopY;
     const endX = ball.x - rim.x;
-    const endY = ball.y - (hoop.y + rim.yOffset);
+    const endY = ball.y - hoop.y;
     const moveX = endX - startX;
     const moveY = endY - startY;
     const moveLengthSquared = moveX * moveX + moveY * moveY;
@@ -473,7 +550,7 @@ function checkRimCollision(previousX, previousY, previousHoopY, stepDt) {
     const closestY = startY + moveY * t;
     const distance = Math.hypot(closestX, closestY);
 
-    if (distance >= collisionRadius) continue;
+    if (distance >= RIM_COLLISION_RADIUS) continue;
 
     let nx;
     let ny;
@@ -488,17 +565,16 @@ function checkRimCollision(previousX, previousY, previousHoopY, stepDt) {
 
     const relativeVelocityY = ball.vy - rimVelocityY;
     const impactSpeed = ball.vx * nx + relativeVelocityY * ny;
-
-    // Do not bounce a ball that is already moving away from this rim part.
     if (impactSpeed >= 0) continue;
 
     ball.vx -= (1 + restitution) * impactSpeed * nx;
-    const newRelativeVelocityY = relativeVelocityY - (1 + restitution) * impactSpeed * ny;
+    const newRelativeVelocityY = relativeVelocityY -
+      (1 + restitution) * impactSpeed * ny;
     ball.vy = newRelativeVelocityY + rimVelocityY;
 
-    // Resolve overlap at the current rim position.
-    ball.x = rim.x + nx * (collisionRadius + 0.8);
-    ball.y = hoop.y + rim.yOffset + ny * (collisionRadius + 0.8);
+    // Place the ball just outside the contacted rim part.
+    ball.x = rim.x + nx * (RIM_COLLISION_RADIUS + 0.8);
+    ball.y = hoop.y + ny * (RIM_COLLISION_RADIUS + 0.8);
 
     showToast('RIM REBOUND');
     return true;
@@ -507,35 +583,50 @@ function checkRimCollision(previousX, previousY, previousHoopY, stepDt) {
   return false;
 }
 
-function checkBasketCrossing(previousX, previousY, previousVy, previousHoopY, direction) {
+function checkBasketCrossing(previousX, previousY, previousVy, previousHoopY) {
+  const direction = targetSide === 'right' ? 1 : -1;
+  const movementX = ball.x - previousX;
+
+  // Only score when the ball travels towards the current hoop.
+  if (movementX * direction <= 0) return false;
+
   const crossedHoop = direction > 0
     ? previousX < hoop.x && ball.x >= hoop.x
     : previousX > hoop.x && ball.x <= hoop.x;
 
-  if (!crossedHoop) return false;
-
-  const movementX = ball.x - previousX;
-  if (Math.abs(movementX) < 0.000001) return false;
+  if (!crossedHoop || Math.abs(movementX) < 0.000001) return false;
 
   const fraction = (hoop.x - previousX) / movementX;
   const crossingY = previousY + (ball.y - previousY) * fraction;
   const crossingVy = previousVy + (ball.vy - previousVy) * fraction;
-  const crossingHoopY = previousHoopY + (hoop.y - previousHoopY) * fraction;
+  const crossingHoopY = previousHoopY +
+    (hoop.y - previousHoopY) * fraction;
+  const relativeY = crossingY - crossingHoopY;
 
-  // This is the open scoring channel under the rim. The ball must be descending.
-  const basketTop = crossingHoopY + 11;
-  const basketBottom = crossingHoopY + 39;
-  const hasPassedThroughOpening =
-    crossingVy > 0 &&
-    crossingY >= basketTop &&
-    crossingY <= basketBottom;
+  // A clean swish passes through the centre of the opening while descending.
+  // The upper/lower limits prevent a ball travelling underneath the rim
+  // from being mistakenly awarded a basket.
+  const cleanSwish = crossingVy > 0 &&
+    relativeY >= SCORE_ENTRY_TOP &&
+    relativeY <= SCORE_ENTRY_BOTTOM;
 
-  if (hasPassedThroughOpening) {
+  if (cleanSwish) {
     makeBasket();
     return true;
   }
 
   return false;
+}
+
+function isOnScoringTrajectory() {
+  const prediction = predictAtHoop();
+  if (!prediction || prediction.predictedVy <= 0) return false;
+
+  // Match the scoring window, with a tiny tolerance for the moving hoop
+  // and discrete physics steps. This prevents a valid swish from hitting
+  // the front rim before the scoring line is crossed.
+  return prediction.relativeY >= SCORE_ENTRY_TOP - 2 &&
+    prediction.relativeY <= SCORE_ENTRY_BOTTOM + 2;
 }
 
 function update(dt) {
@@ -546,6 +637,7 @@ function update(dt) {
   const nextHoopY = hoop.baseY +
     Math.sin(elapsed * hoop.frequency + hoop.phase) * hoop.amplitude;
 
+  // Timer.
   if (gameMode === 'timed') {
     timeRemaining = Math.max(0, timeRemaining - dt);
     if (timeRemaining <= 0) {
@@ -562,95 +654,102 @@ function update(dt) {
     return;
   }
 
-  const direction = targetSide === 'right' ? 1 : -1;
   const GRAVITY = 980;
   const estimatedTravel =
     Math.hypot(ball.vx, ball.vy) * dt + 0.5 * GRAVITY * dt * dt;
-  const substeps = Math.max(1, Math.ceil(estimatedTravel / 4));
+  const substeps = Math.max(1, Math.ceil(estimatedTravel / 3));
   const stepDt = dt / substeps;
 
   for (let step = 0; step < substeps; step++) {
     const oldHoopY = hoop.y;
     const progress = (step + 1) / substeps;
-    hoop.y = previousHoopYForFrame + (nextHoopY - previousHoopYForFrame) * progress;
+    hoop.y = previousHoopYForFrame +
+      (nextHoopY - previousHoopYForFrame) * progress;
 
     const previousX = ball.x;
     const previousY = ball.y;
     const previousVy = ball.vy;
 
-    // Gravity and movement. There are deliberately no side or top boundaries.
+    // Apply gentle near-hoop guidance before this physics substep.
+    // This helps close shots clear the front rim cleanly.
+    applyShotAssist(stepDt);
+
+    // Gravity and movement. There is no ceiling boundary.
     ball.vy += GRAVITY * stepDt;
     ball.x += ball.vx * stepDt;
     ball.y += ball.vy * stepDt;
 
-    // Very slight air drag, so horizontal speed does not remain perfectly constant forever.
-    ball.vx *= Math.pow(0.999, stepDt * 60);
-
-    // Check a clean basket before rim/board response. A valid downward pass is a score.
-    if (checkBasketCrossing(previousX, previousY, previousVy, oldHoopY, direction)) {
+    // Check scoring before rebound responses. The launch arc is aimed
+    // through this opening, and the check is performed at every substep.
+    if (checkBasketCrossing(previousX, previousY, previousVy, oldHoopY)) {
       updateHUD();
       return;
     }
 
-    // Separate rim contacts.
-    const rimHit = checkRimCollision(previousX, previousY, oldHoopY, stepDt);
+    // Rim and backboard are independent collision objects.
+    const cleanShotPath = isOnScoringTrajectory();
+    const rimHit = cleanShotPath
+      ? false
+      : checkRimCollision(previousX, previousY, oldHoopY, stepDt);
 
-    // Backboard is a separate rectangular collision object.
-    let boardHit = false;
     if (!rimHit) {
-      const boardX = targetSide === 'right' ? 818 : 72;
+      const boardX = getBoardX();
       const boardY = hoop.y - 57;
       const boardLeft = boardX - 5;
-      const movingTowardBoard = ball.vx * direction > 0;
+      const movingTowardBoard = ball.vx * (targetSide === 'right' ? 1 : -1) > 0;
 
       if (
         movingTowardBoard &&
         circleRectCollision(ball.x, ball.y, BALL_R, boardLeft, boardY, 10, 78)
       ) {
-        boardHit = true;
-
         if (targetSide === 'right') {
           ball.x = boardLeft - BALL_R - 1;
         } else {
           ball.x = boardLeft + 10 + BALL_R + 1;
         }
 
-        ball.vx = -direction * Math.max(150, Math.abs(ball.vx) * 0.78);
+        ball.vx = -(targetSide === 'right' ? 1 : -1) *
+          Math.max(150, Math.abs(ball.vx) * 0.78);
         ball.vy *= 0.92;
         showToast('BACKBOARD REBOUND');
       }
     }
 
-    // Floor bounce: each impact loses energy. A very small bounce settles in place;
-    // it does not reset the ball to its original shooting position.
+    // FLOOR BOUNCE:
+    // Energy decreases during a sequence of natural bounces, but once the
+    // ball settles, the next tap gives it a fresh, consistent launch impulse.
     if (ball.y + BALL_R >= FLOOR) {
       ball.y = FLOOR - BALL_R;
 
       if (ball.vy > 0) {
         const impactSpeed = ball.vy;
-        const FLOOR_RESTITUTION = 0.42;
+        const FLOOR_RESTITUTION = 0.46;
         const nextBounceSpeed = impactSpeed * FLOOR_RESTITUTION;
 
-        if (nextBounceSpeed < 55) {
+        // Stop tiny bounces cleanly. Do not keep applying ground friction
+        // over many frames, which made later taps feel weaker.
+        if (nextBounceSpeed < 75) {
           ball.vy = 0;
-          ball.vx *= Math.pow(0.18, stepDt);
-
-          if (Math.abs(ball.vx) < 12) {
-            ball.vx = 0;
-            ball.launched = false;
-            break;
-          }
-        } else {
-          ball.vy = -nextBounceSpeed;
-          ball.vx *= 0.88;
-          if (impactSpeed > 150) showToast('FLOOR BOUNCE');
+          ball.vx = 0;
+          ball.launched = false;
+          break;
         }
+
+        ball.vy = -nextBounceSpeed;
+        ball.vx *= 0.94;
       }
     }
 
-    // A hit on the rim or board does not stop the ball from being played again.
-    // Variables are kept separate intentionally so each object has its own collision.
-    void boardHit;
+    // HORIZONTAL WRAP ONLY:
+    // leaving the right edge brings the ball back on the left;
+    // leaving the left edge brings it back on the right.
+    // Its vertical position and velocity are never changed, so a ball
+    // flying above the top of the arena stays above and later falls back.
+    if (ball.x - BALL_R > W) {
+      ball.x = -BALL_R;
+    } else if (ball.x + BALL_R < 0) {
+      ball.x = W + BALL_R;
+    }
   }
 
   hoop.y = nextHoopY;
@@ -713,8 +812,8 @@ function drawBackground() {
 
 function drawHoop() {
   const right = targetSide === 'right';
-  const boardX = right ? 818 : 72;
-  const poleX = right ? 844 : 56;
+  const boardX = getBoardX();
+  const poleX = right ? boardX + 26 : boardX - 26;
 
   ctx.save();
 
@@ -769,10 +868,10 @@ function drawHoop() {
   ctx.strokeStyle = '#ff9d52';
   ctx.lineWidth = 7;
   ctx.beginPath();
-  ctx.ellipse(hoop.x, hoop.y, 35, 9, 0, 0, Math.PI * 2);
+  ctx.ellipse(hoop.x, hoop.y, RIM_HALF_WIDTH, 9, 0, 0, Math.PI * 2);
   ctx.stroke();
   ctx.fillStyle = '#ffd0a3';
-  for (const offset of [-32, 32]) {
+  for (const offset of [-RIM_HALF_WIDTH, RIM_HALF_WIDTH]) {
     ctx.beginPath();
     ctx.arc(hoop.x + offset, hoop.y, 3.5, 0, Math.PI * 2);
     ctx.fill();
@@ -855,8 +954,8 @@ function draw() {
   drawBackground();
   drawHoop();
 
-  // The canvas clips the ball visually when it is outside the arena,
-  // but its physics continues and it is never wrapped or repositioned.
+  // The canvas clips the ball visually above/below the arena.
+  // Horizontal wrapping is handled by update(); vertical position is never wrapped.
   if (ball.launched && ball.x > -80 && ball.x < W + 80 && ball.y > -80 && ball.y < H + 80) {
     const trailX = ball.x - (targetSide === 'right' ? 1 : -1) * 24;
     ctx.fillStyle = 'rgba(255,255,255,.12)';
@@ -871,7 +970,7 @@ function draw() {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#c4e5f1';
     ctx.font = '700 12px Orbitron';
-    ctx.fillText('TAP TO BOOST', ball.x, ball.y - 34);
+    ctx.fillText('TAP TO SHOOT / BOOST', Math.max(125, Math.min(W - 125, ball.x)), Math.max(24, ball.y - 34));
   }
 
   if (basketFlash > 0) {
