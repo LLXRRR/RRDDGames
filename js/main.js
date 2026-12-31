@@ -11,7 +11,8 @@ const games = [
   { name: "Pixel Quest", category: "Adventure", icon: "🗡️", a: "#4e4d9b", b: "#101a35", glow: "rgba(135,135,255,.32)", path: "#" },
   { name: "Dungeon Explorer", category: "Adventure", icon: "🛡️", a: "#70523e", b: "#151e34", glow: "rgba(255,174,105,.28)", path: "#" },
   { name: "Physics Playground", category: "Simulation", icon: "⚛️", a: "#087b9a", b: "#111d39", glow: "rgba(40,220,255,.32)", path: "#" },
-  { name: "Angry Trucks", category: "Arcade", icon: "🚚", a: "#b94b36", b: "#33213c", glow: "rgba(255,110,75,.35)", path: "games/angry-trucks/angry-trucks.html" }
+  { name: "Angry Trucks", category: "Arcade", icon: "🚚", a: "#b94b36", b: "#33213c", glow: "rgba(255,110,75,.35)", path: "games/angry-trucks/angry-trucks.html" },
+  { name: "Ultimate Fighters", category: "Arcade", icon: "🥊", a: "#a52c45", b: "#17152f", glow: "rgba(255,65,100,.4",path: "games/ultimate-fighters/ultimate-fighters.html"}
 ];
 
 const grid = document.querySelector("#game-grid");
