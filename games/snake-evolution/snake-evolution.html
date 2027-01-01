@@ -380,21 +380,25 @@ canvas {
 
 .secondary { border-color: #54748c; color: #c1d5e3; }
 
-.touch-controls {
-    display: none;
-    width: 174px;
+.direction-controls {
+    display: grid;
+    width: 204px;
     margin: 18px auto 0;
     grid-template-columns: repeat(3, 1fr);
-    gap: 7px;
+    gap: 8px;
 }
 
-.touch-controls button {
-    min-height: 43px;
+.direction-controls button {
+    min-height: 48px;
     padding: 8px;
-    font-size: 17px;
+    font-size: 19px;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
 }
 
-.touch-controls .empty { visibility: hidden; }
+.direction-controls .empty { visibility: hidden; }
 
 .evolution-panel {
     position: absolute;
@@ -482,7 +486,7 @@ footer {
     .skin-progress { text-align: left; }
     .game-heading { align-items: flex-start; flex-direction: column; }
     .scoreboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .touch-controls { display: grid; }
+    .direction-controls { display: grid; }
     .evolution-panel { inset: 48px 10px 70px; padding: 10px; }
     .evolution-content h2 { font-size: 18px; }
     .ability-grid { gap: 6px; }
@@ -607,7 +611,7 @@ footer {
             <div class="skin-toast" id="skinToast" role="status" aria-live="polite"></div>
         </div>
 
-        <div class="touch-controls" aria-label="Touch movement controls">
+        <div class="direction-controls" aria-label="Directional movement controls">
             <button class="empty" tabindex="-1"> </button>
             <button data-direction="up" aria-label="Up">▲</button>
             <button class="empty" tabindex="-1"> </button>
@@ -618,9 +622,8 @@ footer {
 
         <div class="instructions">
             <strong>HOW TO PLAY</strong><br>
-            Move: Arrow keys or W A S D<br>
+            Move: Arrow keys, W A S D, or the four directional buttons below the game (works on computers and touchscreens)<br>
             Pause / Resume: P or the PAUSE button<br>
-            Mobile: Use the directional buttons below the game<br>
             Avoid the walls, your own body and both computer snakes.
         </div>
     </section>
@@ -1444,8 +1447,8 @@ window.addEventListener("keydown", event => {
     if (event.code === "KeyP") pauseGame();
 });
 
-// Touch controls
- document.querySelectorAll(".touch-controls [data-direction]").forEach(button => {
+// Directional controls (mouse, trackpad, touch, or stylus)
+document.querySelectorAll(".direction-controls [data-direction]").forEach(button => {
     button.addEventListener("pointerdown", event => {
         event.preventDefault();
         setDirection(DIRECTIONS[button.dataset.direction]);
