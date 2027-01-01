@@ -60,6 +60,7 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none}
 @keyframes coin-number-pop{0%{transform:scale(1);color:var(--cyan);text-shadow:none}38%{transform:scale(1.4);color:#ffe29a;text-shadow:0 0 16px #ffb347}100%{transform:scale(1);color:var(--cyan);text-shadow:none}}
 canvas{display:block;width:100%;height:auto;border-radius:8px;background:#081629;touch-action:manipulation;cursor:pointer}
 .controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.sound-toggle[aria-pressed="false"],.music-toggle[aria-pressed="false"]{border-color:#62758a;color:#91a9c0;background:#0c1928}
 .hint{text-align:center;color:#7892aa;font-size:11px;line-height:1.6;margin:12px 0 0}
 .toast{position:absolute;left:50%;bottom:75px;transform:translate(-50%,8px);padding:10px 15px;border-radius:8px;background:rgba(5,20,34,.96);border:1px solid var(--cyan);box-shadow:0 0 16px rgba(40,220,255,.22);color:#c8f8ff;font:700 10px Orbitron,sans-serif;opacity:0;pointer-events:none;transition:.2s;white-space:nowrap;z-index:3}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -88,6 +89,8 @@ footer{text-align:center;padding:22px;color:#58758d;font:10px Orbitron,sans-seri
     <button class="primary" id="timedStartBtn">3-MINUTE MODE</button>
     <button class="secondary" id="infiniteStartBtn">INFINITE MODE</button>
     <button class="secondary" id="shopFocusBtn">BALL SHOP ↓</button>
+    <button class="secondary sound-toggle" id="soundToggleMenu" type="button" aria-pressed="true">SFX: ON</button>
+    <button class="secondary music-toggle" id="musicToggleMenu" type="button" aria-pressed="true">BGM: ON</button>
   </div>
   <section class="panel shop" id="ballShop">
     <div class="shop-head">
@@ -118,6 +121,8 @@ footer{text-align:center;padding:22px;color:#58758d;font:10px Orbitron,sans-seri
     </div>
     <canvas id="game" width="900" height="520" aria-label="Street Basketball court. Tap to boost the ball."></canvas>
     <div class="controls">
+      <button class="secondary sound-toggle" id="soundToggleGame" type="button" aria-pressed="true">SFX: ON</button>
+      <button class="secondary music-toggle" id="musicToggleGame" type="button" aria-pressed="true">BGM: ON</button>
       <button class="primary" id="pauseBtn">PAUSE</button>
       <button class="secondary" id="restartBtn">RESTART</button>
     </div>
@@ -169,7 +174,9 @@ const STORAGE = {
   timedBest: 'rrddStreetBasketballTimedBest',
   infiniteBest: 'rrddStreetBasketballInfiniteBest',
   unlocked: 'rrddStreetBasketballUnlockedBalls',
-  selected: 'rrddStreetBasketballSelectedBall'
+  selected: 'rrddStreetBasketballSelectedBall',
+  sound: 'rrddStreetBasketballSound',
+  music: 'rrddStreetBasketballMusic'
 };
 
 const BALLS = [
@@ -209,6 +216,14 @@ let basketFlash = 0;
 let ballRotation = 0;
 let scoreEffects = [];
 let toastTimer = null;
+let soundEnabled = safeRead(STORAGE.sound, 'on') !== 'off';
+let musicEnabled = safeRead(STORAGE.music, 'on') !== 'off';
+let audioContext = null;
+let musicGain = null;
+let musicTimer = null;
+let musicNextStepTime = 0;
+let musicStepIndex = 0;
+const lastSoundPlayed = Object.create(null);
 
 function safeRead(key, fallback) {
   try {
@@ -242,6 +257,10 @@ function loadProgress() {
   const savedSelected = safeRead(STORAGE.selected, 'classic');
   if (unlockedBalls.includes(savedSelected)) selectedBallId = savedSelected;
 
+  soundEnabled = safeRead(STORAGE.sound, 'on') !== 'off';
+  musicEnabled = safeRead(STORAGE.music, 'on') !== 'off';
+  updateSoundButtons();
+  updateMusicButtons();
   updateWalletUI();
   renderShop();
 }
@@ -294,6 +313,7 @@ function renderShop() {
       if (unlockedBalls.includes(item.id)) {
         selectedBallId = item.id;
         saveProgress();
+        playShopSound('equip');
         renderShop();
         showToast(`${item.name} EQUIPPED`);
       } else if (coins >= item.cost) {
@@ -302,6 +322,7 @@ function renderShop() {
         selectedBallId = item.id;
         saveProgress();
         updateWalletUI();
+        playShopSound('buy');
         renderShop();
         showToast(`${item.name} UNLOCKED!`);
       }
@@ -317,6 +338,321 @@ function showToast(message) {
   toast.classList.add('show');
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove('show'), 1400);
+}
+
+// Procedural sound effects use Web Audio, so no separate audio files are needed.
+// The audio context is created/resumed only after a player interaction.
+function getAudioContext() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return null;
+  if (!audioContext) audioContext = new AudioContextClass();
+  if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+  return audioContext;
+}
+
+function playTone(ctx, frequency, duration, options = {}) {
+  const {type = 'sine', volume = 0.03, slideTo = null, delay = 0} = options;
+  const startAt = ctx.currentTime + delay;
+  const oscillator = ctx.createOscillator();
+  const gain = ctx.createGain();
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(Math.max(25, frequency), startAt);
+  if (slideTo !== null) {
+    oscillator.frequency.exponentialRampToValueAtTime(Math.max(25, slideTo), startAt + duration);
+  }
+  gain.gain.setValueAtTime(0.0001, startAt);
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), startAt + Math.min(0.012, duration * 0.25));
+  gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+  oscillator.connect(gain);
+  gain.connect(ctx.destination);
+  oscillator.start(startAt);
+  oscillator.stop(startAt + duration + 0.025);
+}
+
+function playNoiseTap(ctx, duration = 0.05, volume = 0.01, cutoff = 900) {
+  const frameCount = Math.max(1, Math.floor(ctx.sampleRate * duration));
+  const buffer = ctx.createBuffer(1, frameCount, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < frameCount; i++) {
+    data[i] = (Math.random() * 2 - 1) * (1 - i / frameCount);
+  }
+  const source = ctx.createBufferSource();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(cutoff, ctx.currentTime);
+  gain.gain.setValueAtTime(volume, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+  source.buffer = buffer;
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  source.start();
+  source.stop(ctx.currentTime + duration + 0.01);
+}
+
+function soundReady(name, cooldownMs = 0) {
+  if (!soundEnabled) return null;
+  const now = performance.now();
+  if (now - (lastSoundPlayed[name] || 0) < cooldownMs) return null;
+  lastSoundPlayed[name] = now;
+  return getAudioContext();
+}
+
+function playLaunchSound() {
+  const ctx = soundReady('launch', 55);
+  if (!ctx) return;
+  playTone(ctx, 245, 0.12, {type:'triangle', volume:0.024, slideTo:520});
+  playTone(ctx, 490, 0.075, {volume:0.012, delay:0.025, slideTo:680});
+}
+
+function playRimSound() {
+  const ctx = soundReady('rim', 85);
+  if (!ctx) return;
+  playTone(ctx, 690, 0.16, {volume:0.032, slideTo:510});
+  playTone(ctx, 1040, 0.12, {type:'triangle', volume:0.017, delay:0.012, slideTo:820});
+  playNoiseTap(ctx, 0.035, 0.006, 1700);
+}
+
+function playBackboardSound() {
+  const ctx = soundReady('backboard', 100);
+  if (!ctx) return;
+  playTone(ctx, 155, 0.12, {type:'triangle', volume:0.04, slideTo:95});
+  playTone(ctx, 235, 0.065, {volume:0.012, delay:0.018, slideTo:150});
+  playNoiseTap(ctx, 0.045, 0.013, 650);
+}
+
+function playFloorBounceSound(impactSpeed) {
+  const ctx = soundReady('floor', 95);
+  if (!ctx) return;
+  const strength = Math.max(0.25, Math.min(1, impactSpeed / 650));
+  playTone(ctx, 105 + strength * 48, 0.095, {
+    volume:0.011 + strength * 0.024,
+    slideTo:65 + strength * 20
+  });
+  playNoiseTap(ctx, 0.035, 0.004 + strength * 0.008, 420);
+}
+
+function playScoreSound() {
+  const ctx = soundReady('score', 150);
+  if (!ctx) return;
+  [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => {
+    playTone(ctx, frequency, 0.22, {
+      type:index === 3 ? 'triangle' : 'sine',
+      volume:index === 3 ? 0.04 : 0.024,
+      delay:index * 0.075
+    });
+  });
+  playTone(ctx, 1318.5, 0.3, {volume:0.017, delay:0.27});
+}
+
+function playShopSound(kind) {
+  const ctx = soundReady('shop', 70);
+  if (!ctx) return;
+  if (kind === 'buy') {
+    playTone(ctx, 440, 0.11, {type:'triangle', volume:0.025, slideTo:660});
+    playTone(ctx, 880, 0.14, {volume:0.023, delay:0.09});
+  } else {
+    playTone(ctx, 620, 0.07, {volume:0.019});
+    playTone(ctx, 820, 0.09, {volume:0.017, delay:0.055});
+  }
+}
+
+function updateSoundButtons() {
+  const label = soundEnabled ? 'SFX: ON' : 'SFX: OFF';
+  for (const id of ['soundToggleMenu', 'soundToggleGame']) {
+    const button = document.getElementById(id);
+    if (!button) continue;
+    button.textContent = label;
+    button.setAttribute('aria-pressed', String(soundEnabled));
+    button.title = soundEnabled ? 'Turn sound effects off' : 'Turn sound effects on';
+  }
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  safeWrite(STORAGE.sound, soundEnabled ? 'on' : 'off');
+  updateSoundButtons();
+  if (soundEnabled) {
+    const ctx = getAudioContext();
+    if (ctx) playTone(ctx, 740, 0.09, {volume:0.02, slideTo:980});
+  }
+}
+
+
+
+// Original procedural arcade music: a mellow electronic groove in A minor.
+// It is generated with Web Audio, so the game does not need external music files.
+const MUSIC_BPM = 108;
+const MUSIC_STEP_SECONDS = 60 / MUSIC_BPM / 2; // eighth-note grid
+const MUSIC_MELODY = [
+  659.25, null, 523.25, null, 587.33, null, 523.25, null,
+  440.00, null, 523.25, null, 659.25, null, 587.33, null,
+  523.25, null, 392.00, null, 440.00, null, 523.25, null,
+  587.33, null, 523.25, null, 440.00, null, 392.00, null
+];
+const MUSIC_CHORDS = [
+  [220.00, 261.63, 329.63], // A minor
+  [174.61, 220.00, 261.63], // F major
+  [130.81, 164.81, 196.00], // C major
+  [196.00, 246.94, 293.66]  // G major
+];
+const MUSIC_BASS = [110.00, 87.31, 65.41, 98.00];
+
+function ensureMusicBus(ctx) {
+  if (!musicGain) {
+    musicGain = ctx.createGain();
+    musicGain.gain.value = 0.0001;
+    musicGain.connect(ctx.destination);
+  }
+  return musicGain;
+}
+
+function scheduleMusicTone(ctx, frequency, startAt, duration, volume, type = 'triangle') {
+  if (!musicGain || !Number.isFinite(frequency)) return;
+  const oscillator = ctx.createOscillator();
+  const envelope = ctx.createGain();
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(frequency, startAt);
+  envelope.gain.setValueAtTime(0.0001, startAt);
+  envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), startAt + 0.012);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+  oscillator.connect(envelope);
+  envelope.connect(musicGain);
+  oscillator.start(startAt);
+  oscillator.stop(startAt + duration + 0.025);
+}
+
+function scheduleMusicNoise(ctx, startAt, duration, volume, filterType, cutoff) {
+  if (!musicGain) return;
+  const frameCount = Math.max(1, Math.floor(ctx.sampleRate * duration));
+  const buffer = ctx.createBuffer(1, frameCount, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < frameCount; i++) {
+    const fade = 1 - i / frameCount;
+    data[i] = (Math.random() * 2 - 1) * fade;
+  }
+  const source = ctx.createBufferSource();
+  const filter = ctx.createBiquadFilter();
+  const envelope = ctx.createGain();
+  filter.type = filterType;
+  filter.frequency.setValueAtTime(cutoff, startAt);
+  envelope.gain.setValueAtTime(volume, startAt);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+  source.buffer = buffer;
+  source.connect(filter);
+  filter.connect(envelope);
+  envelope.connect(musicGain);
+  source.start(startAt);
+  source.stop(startAt + duration + 0.01);
+}
+
+function scheduleMusicKick(ctx, startAt) {
+  if (!musicGain) return;
+  const oscillator = ctx.createOscillator();
+  const envelope = ctx.createGain();
+  oscillator.type = 'sine';
+  oscillator.frequency.setValueAtTime(132, startAt);
+  oscillator.frequency.exponentialRampToValueAtTime(48, startAt + 0.14);
+  envelope.gain.setValueAtTime(0.0001, startAt);
+  envelope.gain.exponentialRampToValueAtTime(0.068, startAt + 0.018);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.19);
+  oscillator.connect(envelope);
+  envelope.connect(musicGain);
+  oscillator.start(startAt);
+  oscillator.stop(startAt + 0.21);
+}
+
+function scheduleMusicStep(ctx, stepIndex, startAt) {
+  const stepInBar = stepIndex % 8;
+  const bar = Math.floor(stepIndex / 8) % 4;
+  const root = MUSIC_BASS[bar];
+
+  // Soft chord pad at the beginning of each bar.
+  if (stepInBar === 0) {
+    for (const note of MUSIC_CHORDS[bar]) {
+      scheduleMusicTone(ctx, note, startAt, 0.72, 0.009, 'sine');
+    }
+  }
+
+  // A restrained four-on-the-floor style pulse with a light backbeat.
+  if (stepInBar === 0 || stepInBar === 4) {
+    scheduleMusicKick(ctx, startAt);
+    scheduleMusicTone(ctx, root, startAt, 0.22, 0.035, 'triangle');
+  } else if (stepInBar === 2 || stepInBar === 6) {
+    scheduleMusicNoise(ctx, startAt, 0.11, 0.006, 'bandpass', 1450);
+    scheduleMusicTone(ctx, 185, startAt, 0.10, 0.008, 'triangle');
+  }
+
+  // Quiet hi-hats mark the eighth-note rhythm.
+  if (stepIndex % 2 === 1) {
+    scheduleMusicNoise(ctx, startAt, 0.05, 0.0018, 'bandpass', 4200);
+  }
+
+  const melodyNote = MUSIC_MELODY[stepIndex];
+  if (melodyNote) {
+    scheduleMusicTone(ctx, melodyNote, startAt, 0.19, 0.022, 'triangle');
+  }
+}
+
+function startBackgroundMusic() {
+  if (!musicEnabled || state !== 'running') return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  ensureMusicBus(ctx);
+  if (musicTimer !== null) return;
+
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  musicStepIndex = 0;
+  musicNextStepTime = ctx.currentTime + 0.07;
+  musicGain.gain.cancelScheduledValues(ctx.currentTime);
+  musicGain.gain.setValueAtTime(Math.max(0.0001, musicGain.gain.value), ctx.currentTime);
+  musicGain.gain.linearRampToValueAtTime(0.68, ctx.currentTime + 0.35);
+
+  musicTimer = window.setInterval(() => {
+    if (!musicEnabled || state !== 'running' || !audioContext || audioContext.state !== 'running') return;
+    const horizon = ctx.currentTime + 0.14;
+    while (musicNextStepTime < horizon) {
+      scheduleMusicStep(ctx, musicStepIndex, musicNextStepTime);
+      musicStepIndex = (musicStepIndex + 1) % MUSIC_MELODY.length;
+      musicNextStepTime += MUSIC_STEP_SECONDS;
+    }
+  }, 25);
+}
+
+function stopBackgroundMusic() {
+  if (musicTimer !== null) {
+    window.clearInterval(musicTimer);
+    musicTimer = null;
+  }
+  if (musicGain && audioContext && audioContext.state === 'running') {
+    const now = audioContext.currentTime;
+    musicGain.gain.cancelScheduledValues(now);
+    musicGain.gain.setValueAtTime(Math.max(0.0001, musicGain.gain.value), now);
+    musicGain.gain.linearRampToValueAtTime(0.0001, now + 0.16);
+  }
+}
+
+function updateMusicButtons() {
+  const label = musicEnabled ? 'BGM: ON' : 'BGM: OFF';
+  for (const id of ['musicToggleMenu', 'musicToggleGame']) {
+    const button = document.getElementById(id);
+    if (!button) continue;
+    button.textContent = label;
+    button.setAttribute('aria-pressed', String(musicEnabled));
+    button.title = musicEnabled ? 'Turn background music off' : 'Turn background music on';
+  }
+}
+
+function toggleMusic() {
+  musicEnabled = !musicEnabled;
+  safeWrite(STORAGE.music, musicEnabled ? 'on' : 'off');
+  updateMusicButtons();
+  if (musicEnabled && state === 'running') {
+    startBackgroundMusic();
+  } else if (!musicEnabled) {
+    stopBackgroundMusic();
+  }
 }
 
 function stopLoop() {
@@ -381,6 +717,7 @@ function startGame(mode = 'timed') {
 
   resetBallForNextShot();
   state = 'running';
+  startBackgroundMusic();
   menuView.classList.add('hidden');
   gameView.classList.remove('hidden');
   document.getElementById('pauseBtn').textContent = 'PAUSE';
@@ -408,6 +745,7 @@ function updateHUD() {
 function endGame(reason) {
   if (state === 'over') return;
   state = 'over';
+  stopBackgroundMusic();
   updateModeBest();
   saveProgress();
   updateWalletUI();
@@ -555,6 +893,7 @@ function makeBasket() {
   score++;
   coins += 10;
   triggerScoreAnimation(scoredHoopX, scoredHoopY);
+  playScoreSound();
   updateModeBest();
   saveProgress();
   updateWalletUI();
@@ -605,6 +944,7 @@ function boostBall() {
   );
 
   ball.launched = true;
+  playLaunchSound();
 }
 
 function getBoardX() {
@@ -732,6 +1072,7 @@ function checkRimCollision(previousX, previousY, previousHoopY, stepDt) {
     ball.y = hoop.y + ny * (RIM_COLLISION_RADIUS + 0.8);
 
     showToast('RIM REBOUND');
+    playRimSound();
     return true;
   }
 
@@ -894,6 +1235,7 @@ function update(dt) {
           Math.max(150, Math.abs(ball.vx) * 0.78);
         ball.vy *= 0.92;
         showToast('BACKBOARD REBOUND');
+        playBackboardSound();
       }
     }
 
@@ -907,6 +1249,7 @@ function update(dt) {
         const impactSpeed = ball.vy;
         const FLOOR_RESTITUTION = 0.46;
         const nextBounceSpeed = impactSpeed * FLOOR_RESTITUTION;
+        playFloorBounceSound(impactSpeed);
 
         // Stop tiny bounces cleanly. Do not keep applying ground friction
         // over many frames, which made later taps feel weaker.
@@ -1411,10 +1754,12 @@ function pauseGame() {
   if (state === 'running') {
     state = 'paused';
     stopLoop();
+    stopBackgroundMusic();
     document.getElementById('pauseBtn').textContent = 'RESUME';
     draw();
   } else if (state === 'paused') {
     state = 'running';
+    startBackgroundMusic();
     document.getElementById('pauseBtn').textContent = 'PAUSE';
     lastTime = performance.now();
     animationId = requestAnimationFrame(loop);
@@ -1423,6 +1768,7 @@ function pauseGame() {
 
 function showMenu() {
   stopLoop();
+  stopBackgroundMusic();
   state = 'menu';
   gameView.classList.add('hidden');
   menuView.classList.remove('hidden');
@@ -1435,6 +1781,10 @@ document.getElementById('infiniteStartBtn').addEventListener('click', () => star
 document.getElementById('restartBtn').addEventListener('click', () => startGame(gameMode));
 document.getElementById('menuBtn').addEventListener('click', showMenu);
 document.getElementById('pauseBtn').addEventListener('click', pauseGame);
+document.getElementById('soundToggleMenu').addEventListener('click', toggleSound);
+document.getElementById('soundToggleGame').addEventListener('click', toggleSound);
+document.getElementById('musicToggleMenu').addEventListener('click', toggleMusic);
+document.getElementById('musicToggleGame').addEventListener('click', toggleMusic);
 document.getElementById('shopFocusBtn').addEventListener('click', () => {
   document.getElementById('ballShop').scrollIntoView({behavior:'smooth', block:'center'});
 });
@@ -1454,6 +1804,7 @@ window.addEventListener('keydown', event => {
 });
 
 loadProgress();
+updateMusicButtons();
 </script>
 </body>
 </html>
