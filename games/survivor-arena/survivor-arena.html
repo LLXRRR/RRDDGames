@@ -42,7 +42,7 @@ h1 em{font-style:normal;color:var(--cyan)}
 #arena{display:block;width:100%;height:100%;touch-action:none}
 .arena-vignette{pointer-events:none;position:absolute;inset:0;z-index:1;box-shadow:inset 0 0 70px #020814a6,inset 0 0 2px 1px #8fefff16}
 .bossbar{position:absolute;z-index:3;top:13px;left:50%;transform:translateX(-50%);width:min(430px,68%);display:none;text-align:center;pointer-events:none}
-.bossbar.show{display:block}.boss-name{font-size:9px;letter-spacing:2px;font-weight:900;color:#ff9caa;text-shadow:0 2px 8px #000;margin-bottom:5px}.boss-track{height:8px;background:#381d31;border:1px solid #9b405f;border-radius:99px;overflow:hidden;box-shadow:0 3px 15px #0008}.boss-fill{height:100%;width:100%;background:linear-gradient(90deg,#ff526f,#ffad74);transition:width .15s}
+.lock-indicator{position:absolute;z-index:3;top:12px;right:13px;display:none;align-items:center;gap:7px;padding:8px 11px;border:1px solid #ffbd5966;border-radius:999px;background:#2b1c20df;color:#ffd18a;font-size:8px;font-weight:900;letter-spacing:1.1px;box-shadow:0 0 20px #ff9c4722;backdrop-filter:blur(5px);pointer-events:none}.lock-indicator.show{display:flex}.bossbar.show{display:block}.boss-name{font-size:9px;letter-spacing:2px;font-weight:900;color:#ff9caa;text-shadow:0 2px 8px #000;margin-bottom:5px}.boss-track{height:8px;background:#381d31;border:1px solid #9b405f;border-radius:99px;overflow:hidden;box-shadow:0 3px 15px #0008}.boss-fill{height:100%;width:100%;background:linear-gradient(90deg,#ff526f,#ffad74);transition:width .15s}
 .overlay{position:absolute;z-index:5;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:#030916b8;backdrop-filter:blur(7px);opacity:1;visibility:visible;transition:opacity .18s,visibility .18s}
 .overlay.hidden{opacity:0;visibility:hidden;pointer-events:none}
 .modal{width:min(560px,100%);border:1px solid #45617f;border-radius:20px;padding:25px;background:linear-gradient(145deg,#172b43f7,#0b1729f7);box-shadow:0 25px 80px #0009;text-align:center;position:relative;overflow:hidden}
@@ -142,6 +142,12 @@ h1 em{font-style:normal;color:var(--cyan)}
 @media(max-width:850px){.dash-columns{grid-template-columns:1fr}.loadout-panel{min-height:0}.pilot-showcase{min-height:120px}.pilot-preview{width:100px;height:100px}}
 @media(max-width:600px){.dashboard{padding:13px;border-radius:17px}.dash-heading{align-items:flex-start;flex-direction:column;gap:8px}.career-strip{gap:6px}.career-stat{padding:9px 8px;display:block}.career-stat span{display:block;font-size:7px}.career-stat strong{display:block;margin-top:4px;font-size:19px}.stage-grid{gap:7px}.stage-art{height:76px;padding:8px}.stage-info{padding:8px}.stage-name{font-size:9px}.stage-desc{font-size:8px}.stage-symbol{font-size:23px;right:30px}.stage-selected-info{padding:9px}.skin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.skin-card{padding:7px 6px}.dash-footer{align-items:stretch;flex-direction:column}.launch-btn{width:100%;min-width:0}.dash-footnote{text-align:center}.dash-panel{padding:11px}}
 
+
+/* Build 06: portrait battlefield with telegraphed elite and boss attack patterns. */
+.arena-wrap{width:min(100%,660px);height:auto;aspect-ratio:4/5;min-height:0;margin:0 auto;border-radius:17px}
+@media(max-width:760px){.arena-wrap{width:min(100%,560px);min-height:0;aspect-ratio:4/5}}
+.timer-state{float:right;color:var(--gold);font-size:7px;letter-spacing:.8px;font-weight:900;margin-left:4px}
+.timer-state:empty{display:none}
 </style>
 </head>
 <body>
@@ -150,15 +156,15 @@ h1 em{font-style:normal;color:var(--cyan)}
     <a class="brand" href="../../index.html" aria-label="Back to RRDDGames main games page">
       <div class="brand-mark">R</div><div><div class="brand-name">RRDD<span>GAMES</span></div><div class="brand-sub">PLAY BEYOND THE ORDINARY</div></div>
     </a>
-    <div class="top-right"><span class="top-tag">ARCADE SURVIVAL · ORIGINAL</span><button class="icon-btn" id="soundBtn" title="Toggle sound" aria-label="Toggle sound">♫</button><button class="icon-btn" id="pauseTop" title="Pause game" aria-label="Pause game">Ⅱ</button></div>
+    <div class="top-right"><span class="top-tag">ARCADE SURVIVAL · ORIGINAL</span><button class="icon-btn" id="soundBtn" title="Toggle sound and background music" aria-label="Toggle sound and background music">♫</button><button class="icon-btn" id="pauseTop" title="Pause game" aria-label="Pause game">Ⅱ</button></div>
   </header>
   <section class="hero">
-    <div><div class="eyebrow">RRDDGAMES ORIGINAL / 04</div><h1>Survivor <em>Arena</em></h1><p class="hero-copy">The rift is opening. Hold your ground, collect energy, evolve your arsenal and survive the swarm. Your weapons fire automatically — your movement decides everything.</p></div>
+    <div><div class="eyebrow">RRDDGAMES ORIGINAL / 06</div><h1>Survivor <em>Arena</em></h1><p class="hero-copy">The rift is opening. Hold your ground, collect energy, evolve your arsenal and survive the swarm. Your weapons fire automatically — your movement decides everything.</p></div>
     <div class="hero-right"><span class="pill">⚡ AUTO-FIRE</span><span class="pill">◆ EVOLUTION UPGRADES</span><span class="pill">☄ BOSS WAVES</span></div>
   </section>
   <section class="dashboard" id="dashboard" aria-label="Survivor Arena command dashboard">
     <div class="dash-heading">
-      <div><div class="dash-kicker">COMMAND BRIDGE / CAMPAIGN CONTROL</div><h2 class="dash-title">Choose your <em>mission</em></h2><p class="dash-subtitle">Pick an arena, customise your pilot and deploy. Clear each stage by defeating its final boss before the six-minute timer expires.</p></div>
+      <div><div class="dash-kicker">COMMAND BRIDGE / CAMPAIGN CONTROL</div><h2 class="dash-title">Choose your <em>mission</em></h2><p class="dash-subtitle">Pick an arena, customise your pilot and deploy. Boss encounters pause the mission clock until the arena is clear.</p></div>
       <div class="pill">✦ YOUR PROGRESS SAVES AUTOMATICALLY</div>
     </div>
     <div class="career-strip">
@@ -170,7 +176,7 @@ h1 em{font-style:normal;color:var(--cyan)}
       <section class="dash-panel">
         <div class="dash-panel-head"><div><div class="dash-panel-kicker">01 / CAMPAIGN MAP</div><h2>Stage selection</h2></div><div class="dash-panel-note">4 UNIQUE ARENAS<br>RISING DIFFICULTY</div></div>
         <div class="stage-grid" id="stageGrid"></div>
-        <div class="stage-selected-info"><div><strong id="selectedStageName">Rift Outpost</strong><small id="selectedStageDetail">The first breach. Learn to move, collect shards and survive.</small></div><div class="selected-time" id="selectedStageTime">06:00</div></div>
+        <div class="stage-selected-info"><div><strong id="selectedStageName">Rift Outpost</strong><small id="selectedStageDetail">The first breach. Learn to move, collect shards and survive.</small></div><div class="selected-time" id="selectedStageTime">03:00</div></div>
       </section>
       <section class="dash-panel loadout-panel">
         <div class="dash-panel-head"><div><div class="dash-panel-kicker">02 / PILOT GARAGE</div><h2>Choose your appearance</h2></div><div class="dash-panel-note">COSMETIC ONLY<br>NO STAT CHANGES</div></div>
@@ -182,21 +188,22 @@ h1 em{font-style:normal;color:var(--cyan)}
         <div class="skin-grid" id="skinGrid"></div>
       </section>
     </div>
-    <div class="dash-footer"><div class="dash-footnote"><strong>MISSION RULE:</strong> The Void Titan arrives at 05:30. Defeat it before 06:00 to clear the stage and unlock the next mission.</div><button class="launch-btn" id="launchBtn">▶ &nbsp; DEPLOY · STAGE 01</button></div>
+    <div class="dash-footer"><div class="dash-footnote"><strong>MISSION RULE:</strong> Elite encounters begin at 01:00 and 02:00. The Void Titan arrives at 02:30 — defeat it before 03:00 to clear the stage.</div><button class="launch-btn" id="launchBtn">▶ &nbsp; DEPLOY · STAGE 01</button></div>
   </section>
   <main class="game-panel" id="gamePanel">
     <section class="hud" aria-label="Game status">
-      <div class="hud-card"><div class="hud-label">Survival time</div><div class="hud-value" id="timeValue">00:00</div></div>
+      <div class="hud-card"><div class="hud-label">Mission time <span class="timer-state" id="timerState"></span></div><div class="hud-value" id="timeValue">00:00</div></div>
       <div class="hud-card"><div class="hud-label">Level</div><div class="hud-value" id="levelValue">01</div><div class="xp-track"><div class="xp-fill" id="xpFill"></div></div></div>
       <div class="hud-card"><div class="hud-label">Eliminations</div><div class="hud-value" id="killsValue">0</div></div>
       <div class="hud-card"><div class="hud-label">Vitality</div><div class="hud-value" id="hpValue">100<small> / 100</small></div><div class="health-wrap"><div class="health-fill" id="hpFill"></div></div></div>
       <div class="hud-card"><div class="hud-label">Rift score</div><div class="hud-value" id="scoreValue">00000</div></div>
     </section>
     <div class="arena-wrap" id="arenaWrap">
-      <canvas id="arena" width="1000" height="630" aria-label="Survivor Arena battlefield"></canvas>
+      <canvas id="arena" width="1000" height="630" aria-label="Portrait Survivor Arena battlefield; the complete energy fence is shown during boss encounters"></canvas>
       <div class="stage-chip" id="stageChip">STAGE 01 · RIFT OUTPOST</div>
       <div class="arena-vignette"></div>
       <div class="bossbar" id="bossBar"><div class="boss-name" id="bossName">RIFT BRUTE</div><div class="boss-track"><div class="boss-fill" id="bossFill"></div></div></div>
+      <div class="lock-indicator" id="lockIndicator">⚡ COMBAT LOCKDOWN · DEFEAT ELITE TO OPEN THE GATE</div>
       <div class="toast" id="toast">RIFT ACTIVITY INCREASING</div>
       <div class="mobile-controls" id="joystick" aria-label="Movement joystick"><div class="stick-base"></div><div class="stick-knob" id="stickKnob"></div></div>
       <button class="mobile-pause" id="mobilePause" aria-label="Pause">Ⅱ</button>
@@ -205,9 +212,9 @@ h1 em{font-style:normal;color:var(--cyan)}
         <div class="modal">
           <div class="modal-kicker">THE RIFT IS OPEN</div>
           <h2 class="modal-title">Enter the <span class="accent">Arena</span></h2>
-          <p class="modal-copy">Face an ever-growing swarm of rift creatures. Move to dodge, let your blaster lock on automatically, and collect energy shards to level up. How long can you last?</p>
+          <p class="modal-copy">Face an ever-growing swarm of rift creatures. Move to dodge, let your blaster lock on automatically, and collect energy shards to level up. Elite encounters seal the arena and pause the mission clock. Dodge their warning shots and the Void Titan’s attack patterns.</p>
           <div class="modal-actions"><button class="primary-btn" id="startBtn">▶ &nbsp; Start survival run</button></div>
-          <div class="start-tips"><span>WASD / ARROWS TO MOVE</span><span>AUTO-FIRE IS ON</span><span>SURVIVE FOR 6 MINUTES</span></div>
+          <div class="start-tips"><span>WASD / ARROWS TO MOVE</span><span>AUTO-FIRE IS ON</span><span>BOSS FIGHTS PAUSE THE TIMER</span></div>
         </div>
       </section>
 
@@ -223,10 +230,10 @@ h1 em{font-style:normal;color:var(--cyan)}
         <div class="modal"><div class="modal-kicker" id="endKicker">RUN COMPLETE</div><h2 class="modal-title" id="endTitle">You were <span class="accent">Overrun</span></h2><p class="modal-copy" id="endCopy">The rift creatures overwhelmed your shield. Every run makes you stronger.</p><div class="result-grid"><div class="result-stat"><strong id="endTime">00:00</strong><small>TIME SURVIVED</small></div><div class="result-stat"><strong id="endKills">0</strong><small>ELIMINATIONS</small></div><div class="result-stat"><strong id="endLevel">1</strong><small>FINAL LEVEL</small></div></div><div class="modal-actions"><button class="primary-btn" id="againBtn">↻ &nbsp; Try again</button><button class="secondary-btn" id="menuBtn">Main menu</button></div></div>
       </section>
     </div>
-    <div class="hud-bottom"><div class="hint"><strong>FIELD REPORT:</strong> Keep moving. Energy shards are pulled toward you when you get close. A Rift Brute appears every 90 seconds.</div><div class="bottom-actions"><button class="small-btn" id="restartBtn">↻ RESTART</button><button class="small-btn" id="pauseBtn">Ⅱ PAUSE</button></div></div>
+    <div class="hud-bottom"><div class="hint"><strong>FIELD REPORT:</strong> The mission clock pauses during every encounter. Dodge the elites’ aimed rift bolts and the Void Titan’s triple volleys and radial bursts. Watch the red warning cues, then move!</div><div class="bottom-actions"><button class="small-btn" id="restartBtn">↻ RESTART</button><button class="small-btn" id="pauseBtn">Ⅱ PAUSE</button></div></div>
   </main>
-  <div class="controls-help"><div class="help-item"><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> or arrow keys · Move</div><div class="help-item"><span class="key">P</span> / <span class="key">ESC</span> · Pause</div><div class="help-item">Weapons target the nearest enemy automatically</div></div>
-  <footer class="footer"><span>RRDDGAMES · SURVIVOR ARENA · BUILD 02</span><span>PLAY BEYOND THE ORDINARY</span></footer>
+  <div class="controls-help"><div class="help-item"><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> or arrow keys · Move</div><div class="help-item"><span class="key">P</span> / <span class="key">ESC</span> · Pause</div><div class="help-item">Bosses attack: dodge warning lines, target marks and radial rings</div></div>
+  <footer class="footer"><span>RRDDGAMES · SURVIVOR ARENA · BUILD 06</span><span>PLAY BEYOND THE ORDINARY</span></footer>
 </div>
 <script>
 (() => {
@@ -235,14 +242,16 @@ const canvas = document.getElementById('arena');
 const ctx = canvas.getContext('2d');
 const $ = id => document.getElementById(id);
 const ui = {
-  time:$('timeValue'), level:$('levelValue'), kills:$('killsValue'), hp:$('hpValue'), hpFill:$('hpFill'), xpFill:$('xpFill'), score:$('scoreValue'),
+  time:$('timeValue'), timeState:$('timerState'), level:$('levelValue'), kills:$('killsValue'), hp:$('hpValue'), hpFill:$('hpFill'), xpFill:$('xpFill'), score:$('scoreValue'),
   start:$('startOverlay'), pause:$('pauseOverlay'), upgrade:$('upgradeOverlay'), end:$('endOverlay'), endKicker:$('endKicker'), endTitle:$('endTitle'), endCopy:$('endCopy'), boss:$('bossBar'), bossFill:$('bossFill'), bossName:$('bossName'),
-  toast:$('toast'), grid:$('upgradeGrid'), joystick:$('joystick'), knob:$('stickKnob')
+  toast:$('toast'), lock:$('lockIndicator'), grid:$('upgradeGrid'), joystick:$('joystick'), knob:$('stickKnob')
 };
-const W=1000,H=630, RUN_LENGTH=360;
-let state='menu', lastFrame=0, elapsed=0, kills=0, score=0, bossesDefeated=0, nextBossAt=90, spawnClock=0, toastClock=0, cameraShake=0;
-let player, enemies=[], projectiles=[], gems=[], particles=[], floatingTexts=[], keys={}, virtualDir={x:0,y:0}, joystickPointer=null;
+const W=1000,H=630, RUN_LENGTH=180;
+let state='menu', lastFrame=0, elapsed=0, worldTime=0, kills=0, score=0, bossesDefeated=0, nextBossAt=60, spawnClock=0, toastClock=0, cameraShake=0;
+let player, enemies=[], projectiles=[], hostileProjectiles=[], gems=[], particles=[], floatingTexts=[], keys={}, virtualDir={x:0,y:0}, joystickPointer=null;
+let combatFence=null;
 let audioContext=null, soundOn=true, bestScore=0;
+let musicTimer=null, musicStep=0;
 try{bestScore=Number(localStorage.getItem('rrdd_survivor_best')||0);}catch(e){bestScore=0;}
 let rngSeed=1;
 const TAU=Math.PI*2;
@@ -293,11 +302,11 @@ function renderDashboard(){
     const unlocked=isStageUnlocked(stage),cleared=profile.clearedStages.includes(stage.id),selected=selectedStageId===stage.id;
     const b=document.createElement('button');b.type='button';b.className=`stage-card${selected?' selected':''}`;b.disabled=!unlocked;
     b.style.setProperty('--stage-a',stage.bg1);b.style.setProperty('--stage-b',stage.bg3);b.style.setProperty('--stage-accent',stage.accent);
-    b.innerHTML=`<div class="stage-art"><span class="stage-number">STAGE 0${stage.id}</span><span class="stage-symbol">${unlocked?stage.symbol:'🔒'}</span><span class="stage-art-label">${stage.tag}</span></div><div class="stage-info"><div class="stage-info-top"><span class="stage-name">${stage.name}</span><span class="stage-state ${cleared?'cleared':(!unlocked?'locked':'')} ">${cleared?'CLEARED':(!unlocked?'LOCKED':'READY')}</span></div><div class="stage-desc">${stage.desc}</div><div class="stage-difficulty">${stage.difficulty} · 06:00</div></div>`;
+    b.innerHTML=`<div class="stage-art"><span class="stage-number">STAGE 0${stage.id}</span><span class="stage-symbol">${unlocked?stage.symbol:'🔒'}</span><span class="stage-art-label">${stage.tag}</span></div><div class="stage-info"><div class="stage-info-top"><span class="stage-name">${stage.name}</span><span class="stage-state ${cleared?'cleared':(!unlocked?'locked':'')} ">${cleared?'CLEARED':(!unlocked?'LOCKED':'READY')}</span></div><div class="stage-desc">${stage.desc}</div><div class="stage-difficulty">${stage.difficulty} · 03:00</div></div>`;
     if(unlocked)b.addEventListener('click',()=>{selectedStageId=stage.id;saveProfile();renderDashboard();});
     sg.appendChild(b);
   });
-  const st=getStage();$('selectedStageName').textContent=`STAGE 0${st.id} · ${st.name}`;$('selectedStageDetail').textContent=st.detail;$('selectedStageTime').textContent='06:00';
+  const st=getStage();$('selectedStageName').textContent=`STAGE 0${st.id} · ${st.name}`;$('selectedStageDetail').textContent=st.detail;$('selectedStageTime').textContent='03:00';
   const skinGrid=$('skinGrid');skinGrid.innerHTML='';
   skinDefs.forEach(skin=>{
     const unlocked=profile.unlockedSkins.includes(skin.id),selected=selectedSkinId===skin.id;
@@ -323,34 +332,68 @@ function resizeCanvas(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
 }
 const ro=new ResizeObserver(resizeCanvas);ro.observe(canvas);window.addEventListener('resize',resizeCanvas);resizeCanvas();
+function ensureAudioContext(){
+  audioContext ||= new (window.AudioContext||window.webkitAudioContext)();
+  if(audioContext.state==='suspended')audioContext.resume();
+  return audioContext;
+}
+function playMusicTone(midi,duration,volume,type='sine'){
+  if(!soundOn)return;
+  try{
+    const ac=ensureAudioContext(),now=ac.currentTime;
+    const osc=ac.createOscillator(),gain=ac.createGain();
+    osc.type=type;osc.frequency.setValueAtTime(440*Math.pow(2,(midi-69)/12),now);
+    gain.gain.setValueAtTime(.0001,now);
+    gain.gain.exponentialRampToValueAtTime(volume,now+.035);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+    osc.connect(gain);gain.connect(ac.destination);osc.start(now);osc.stop(now+duration+.03);
+  }catch(e){}
+}
+function startBackgroundMusic(){
+  if(!soundOn||musicTimer!==null)return;
+  try{ensureAudioContext();}catch(e){return;}
+  // Original, looping sci-fi arpeggio: soft bass pulses under a bright minor-key motif.
+  const roots=[45,41,48,43];
+  const melody=[12,19,24,19,16,19,24,28,12,19,24,19,16,19,28,24];
+  const tick=()=>{
+    if(!soundOn){stopBackgroundMusic();return;}
+    const step=musicStep%16,root=roots[Math.floor(step/4)];
+    playMusicTone(root+melody[step],.24,.013,'triangle');
+    if(step%4===0)playMusicTone(root-12,.66,.022,'sine');
+    if(step%4===2)playMusicTone(root+7,.18,.006,'sine');
+    musicStep=(musicStep+1)%16;
+  };
+  musicStep=0;tick();musicTimer=window.setInterval(tick,240);
+}
+function stopBackgroundMusic(){
+  if(musicTimer!==null){window.clearInterval(musicTimer);musicTimer=null;}
+}
 function beep(freq=500,duration=.07,type='sine',volume=.035){
   if(!soundOn)return;
   try{
-    audioContext ||= new (window.AudioContext||window.webkitAudioContext)();
-    if(audioContext.state==='suspended')audioContext.resume();
-    const o=audioContext.createOscillator(),g=audioContext.createGain();
-    o.type=type;o.frequency.setValueAtTime(freq,audioContext.currentTime);
-    g.gain.setValueAtTime(volume,audioContext.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+duration);
-    o.connect(g);g.connect(audioContext.destination);o.start();o.stop(audioContext.currentTime+duration);
+    const ac=ensureAudioContext(),o=ac.createOscillator(),g=ac.createGain();
+    o.type=type;o.frequency.setValueAtTime(freq,ac.currentTime);
+    g.gain.setValueAtTime(volume,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+duration);
+    o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+duration);
   }catch(e){}
 }
 function setOverlay(which){
   for(const [name,el] of [['menu',ui.start],['pause',ui.pause],['upgrade',ui.upgrade],['end',ui.end]])el.classList.toggle('hidden',name!==which);
 }
 function resetRun(){
-  elapsed=0;kills=0;score=0;bossesDefeated=0;nextBossAt=90;spawnClock=.7;toastClock=0;cameraShake=0;finalBossSpawned=false;finalBossDefeated=false;
-  player=freshPlayer();enemies=[];projectiles=[];gems=[];particles=[];floatingTexts=[];
+  elapsed=0;worldTime=0;kills=0;score=0;bossesDefeated=0;nextBossAt=60;spawnClock=.7;toastClock=0;cameraShake=0;finalBossSpawned=false;finalBossDefeated=false;combatFence=null;ui.lock.classList.remove('show');
+  player=freshPlayer();enemies=[];projectiles=[];hostileProjectiles=[];gems=[];particles=[];floatingTexts=[];
   ui.boss.classList.remove('show');updateHud();
 }
-function startRun(){resetRun();profile.runs++;saveProfile();$('dashboard').style.display='none';$('gamePanel').classList.add('active');document.querySelector('.controls-help').classList.add('active');$('pauseTop').style.display='';$('stageChip').textContent=`STAGE 0${getStage().id} · ${getStage().name.toUpperCase()}`;state='running';setOverlay(null);beep(620,.12,'triangle');lastFrame=performance.now();}
-function toMenu(){state='menu';keys={};virtualDir={x:0,y:0};setOverlay(null);ui.boss.classList.remove('show');$('gamePanel').classList.remove('active');$('dashboard').style.display='';document.querySelector('.controls-help').classList.remove('active');$('pauseTop').style.display='none';renderDashboard();}
+function startRun(){resetRun();profile.runs++;saveProfile();$('dashboard').style.display='none';$('gamePanel').classList.add('active');document.querySelector('.controls-help').classList.add('active');$('pauseTop').style.display='';$('stageChip').textContent=`STAGE 0${getStage().id} · ${getStage().name.toUpperCase()}`;state='running';setOverlay(null);startBackgroundMusic();beep(620,.12,'triangle');lastFrame=performance.now();}
+function toMenu(){state='menu';keys={};virtualDir={x:0,y:0};combatFence=null;ui.lock.classList.remove('show');setOverlay(null);ui.boss.classList.remove('show');$('gamePanel').classList.remove('active');$('dashboard').style.display='';document.querySelector('.controls-help').classList.remove('active');$('pauseTop').style.display='none';renderDashboard();}
 function pauseGame(){if(state!=='running')return;state='paused';setOverlay('pause');}
-function resumeGame(){if(state!=='paused')return;state='running';setOverlay(null);lastFrame=performance.now();}
+function resumeGame(){if(state!=='paused')return;state='running';setOverlay(null);startBackgroundMusic();lastFrame=performance.now();}
 function togglePause(){if(state==='running')pauseGame();else if(state==='paused')resumeGame();}
 function toast(message){ui.toast.textContent=message;ui.toast.classList.add('show');toastClock=2.2;}
 function updateHud(){
   if(!player)return;
-  ui.time.textContent=fmtTime(elapsed);ui.level.textContent=String(player.level).padStart(2,'0');ui.kills.textContent=kills;
+  ui.time.textContent=fmtTime(elapsed);ui.timeState.textContent=combatFence?'PAUSED · BOSS':'';ui.level.textContent=String(player.level).padStart(2,'0');ui.kills.textContent=kills;
   ui.hp.innerHTML=`${Math.ceil(player.hp)}<small> / ${player.maxHp}</small>`;
   ui.hpFill.style.width=`${clamp(player.hp/player.maxHp*100,0,100)}%`;
   ui.xpFill.style.width=`${clamp(player.xp/player.xpNext*100,0,100)}%`;
@@ -368,15 +411,87 @@ function spawnEnemy(type='grunt',x=null,y=null,finalBoss=false){
   else if(type==='tank'){Object.assign(e,{r:24,hp:92*scale,maxHp:92*scale,speed:(43+Math.min(elapsed*.025,14))*stage.speedScale,damage:18,color:'#a77dff',xp:3,score:65});}
   else if(type==='boss'){
     const hp=finalBoss?(1320+stage.id*155)*stage.hpScale:(900+elapsed*2.5)*stage.hpScale;
-    Object.assign(e,{r:finalBoss?51:43,hp,maxHp:hp,speed:(finalBoss?73:58+Math.min(elapsed*.03,18))*stage.speedScale,damage:finalBoss?34:25,color:finalBoss?'#ed68ff':'#ff537d',xp:finalBoss?22:14,score:finalBoss?1800:700,boss:true,finalBoss});
-    if(!finalBoss)toast('⚠ RIFT BRUTE ENTERED THE ARENA');cameraShake=finalBoss?13:9;
+    Object.assign(e,{r:finalBoss?51:43,hp,maxHp:hp,speed:(finalBoss?73:58+Math.min(elapsed*.03,18))*stage.speedScale,damage:finalBoss?34:25,color:finalBoss?'#ed68ff':'#ff537d',xp:finalBoss?22:14,score:finalBoss?1800:700,boss:true,finalBoss,attackCooldown:finalBoss?1.45:1.35,attackWindup:0,attackWindupMax:0,attackPattern:0,attackAngle:0,attackTargetX:0,attackTargetY:0,attackIndex:0});
+    if(!finalBoss)toast('⚠ RIFT BRUTE · ELITE APPROACHING');cameraShake=finalBoss?13:9;
   }
   else{Object.assign(e,{r:16,hp:34*scale,maxHp:34*scale,speed:(78+Math.min(elapsed*.1,42))*stage.speedScale,damage:10,color:'#ff647b',xp:1,score:25});}
   enemies.push(e);return e;
 }
-function spawnBoss(final=false){const boss=spawnEnemy('boss',null,null,final);ui.boss.classList.add('show');ui.bossName.textContent=final?'VOID TITAN · FINAL BOSS':'RIFT BRUTE · ELITE';updateBossHud();if(final){toast('☄ FINAL BOSS · DEFEAT IT BEFORE 06:00');beep(145,.3,'sawtooth',.05);}}
+function spawnBoss(final=false){
+  // Purge every regular enemy as the encounter locks in. This is a despawn, not a kill:
+  // no score, XP, or gems are awarded for enemies cleared by the lockdown.
+  for(const e of enemies){addParticle(e.x,e.y,e.color,7,95);}
+  enemies.length=0;hostileProjectiles.length=0;projectiles.length=0;
+  combatFence={x:player.x,y:player.y,radius:295,phase:0};
+  // Spawn the boss well inside the expanded boundary, leaving room for the duel.
+  const a=rand(0,TAU),spawnRadius=rand(205,235);
+  const boss=spawnEnemy('boss',combatFence.x+Math.cos(a)*spawnRadius,combatFence.y+Math.sin(a)*spawnRadius,final);
+  ui.boss.classList.add('show');ui.lock.classList.add('show');
+  ui.lock.textContent=final?'⚡ FINAL LOCKDOWN · DEFEAT THE VOID TITAN':'⚡ COMBAT LOCKDOWN · DEFEAT THE ELITE';
+  ui.bossName.textContent=final?'VOID TITAN · FINAL BOSS':'RIFT BRUTE · ELITE';
+  updateBossHud();updateHud();cameraShake=14;
+  toast(final?'☄ FINAL BOSS · THE ARENA IS SEALED':'⚠ ELITE DETECTED · THE ARENA IS SEALED');
+  beep(final?145:210,.3,'sawtooth',.05);
+}
+function beginBossAttack(e){
+  e.attackPattern=e.finalBoss?(e.attackIndex%2):0;
+  e.attackTargetX=player.x;e.attackTargetY=player.y;
+  e.attackAngle=Math.atan2(player.y-e.y,player.x-e.x);
+  e.attackWindupMax=e.finalBoss&&e.attackPattern===1?1.05:.78;
+  e.attackWindup=e.attackWindupMax;
+  e.attackIndex++;
+  beep(e.finalBoss?330:250,.09,'sawtooth',.025);
+}
+function launchBossAttack(e){
+  const stageScale=getStage().speedScale;
+  const spawn=(angle,speed,damage,radius,color)=>hostileProjectiles.push({x:e.x+Math.cos(angle)*(e.r+9),y:e.y+Math.sin(angle)*(e.r+9),vx:Math.cos(angle)*speed*stageScale,vy:Math.sin(angle)*speed*stageScale,damage,r:radius,color,life:4.2});
+  if(!e.finalBoss){
+    // Rift Brute: one clearly telegraphed bolt aimed at the player's last position.
+    spawn(e.attackAngle,300,14+getStage().id,10,'#ff9b68');
+    addParticle(e.x+Math.cos(e.attackAngle)*e.r,e.y+Math.sin(e.attackAngle)*e.r,'#ffb06b',10,100);
+  }else if(e.attackPattern===0){
+    // Void Titan pattern A: three-bolt fan aimed at the player's last position.
+    for(const offset of [-.28,0,.28])spawn(e.attackAngle+offset,285,12+getStage().id,9.5,'#ff648e');
+    addParticle(e.x,e.y,'#ff789e',14,115);
+  }else{
+    // Void Titan pattern B: a radial ring. Gaps between bolts remain dodgeable.
+    const count=12;
+    for(let i=0;i<count;i++)spawn(i/count*TAU+worldTime*.12,205,10+getStage().id,8.5,'#c18aff');
+    addParticle(e.x,e.y,'#c18aff',22,155);
+  }
+  beep(e.finalBoss?430:360,.16,'triangle',.035);
+}
+function updateBossAttack(e,dt){
+  if(e.attackWindup>0){
+    e.attackWindup=Math.max(0,e.attackWindup-dt);
+    if(e.attackWindup===0)launchBossAttack(e);
+    return;
+  }
+  e.attackCooldown-=dt;
+  if(e.attackCooldown<=0){
+    beginBossAttack(e);
+    e.attackCooldown=e.finalBoss?(e.attackPattern===0?2.35:3.0):2.7;
+  }
+}
+function damagePlayer(amount,sourceX=player.x,sourceY=player.y){
+  if(player.invuln>0||state!=='running')return false;
+  player.hp=Math.max(0,player.hp-amount);player.invuln=.72;cameraShake=5;
+  addParticle(player.x,player.y,'#ff6d83',12,130);beep(130,.11,'sawtooth',.04);
+  if(player.hp<=0)finishRun(false);
+  return true;
+}
+function releaseCombatFence(showMessage=true){
+  if(!combatFence)return;
+  combatFence=null;hostileProjectiles.length=0;ui.lock.classList.remove('show');updateHud();
+  if(showMessage){toast('COMBAT CLEAR · ENERGY FENCE DISABLED');beep(520,.18,'sine',.035);}
+}
+function refreshCombatFence(){if(combatFence&&!enemies.some(e=>e.boss))releaseCombatFence(true);} 
 function updateBossHud(){const b=enemies.find(e=>e.finalBoss)||enemies.find(e=>e.boss);if(!b){ui.boss.classList.remove('show');return;}ui.boss.classList.add('show');ui.bossName.textContent=b.finalBoss?'VOID TITAN · FINAL BOSS':'RIFT BRUTE · ELITE';ui.bossFill.style.width=`${clamp(b.hp/b.maxHp*100,0,100)}%`;}
-function nearestEnemy(maxRange=760){const final=enemies.find(e=>e.finalBoss);if(final&&dist2(player,final)<maxRange*maxRange)return final;let target=null,best=maxRange*maxRange;for(const e of enemies){const d=dist2(player,e);if(d<best){best=d;target=e;}}return target;}
+function nearestEnemy(maxRange=760){
+  const bossTarget=enemies.find(e=>e.finalBoss)||enemies.filter(e=>e.boss).sort((a,b)=>dist2(player,a)-dist2(player,b))[0];
+  if(bossTarget&&dist2(player,bossTarget)<maxRange*maxRange)return bossTarget;
+  let target=null,best=maxRange*maxRange;for(const e of enemies){const d=dist2(player,e);if(d<best){best=d;target=e;}}return target;
+}
 function fireAtTarget(){const target=nearestEnemy();if(!target)return;
   const dx=target.x-player.x,dy=target.y-player.y,d=Math.hypot(dx,dy)||1;const vx=dx/d,vy=dy/d;
   player.facing=Math.atan2(dy,dx);
@@ -409,32 +524,55 @@ function killEnemy(index){const e=enemies[index];if(!e)return;kills++;score+=e.s
   const count=e.boss?14:(e.xp>=3?4:1);for(let i=0;i<count;i++)gems.push({x:e.x+rand(-18,18),y:e.y+rand(-18,18),value:e.boss?1:(e.xp>=3?1:1),r:5,phase:rand(0,TAU)});
   if(e.boss){bossesDefeated++;score+=e.finalBoss?1800:700;toast(e.finalBoss?'VOID TITAN ELIMINATED · STAGE CLEARED':'ELITE ELIMINATED · ENERGY CACHE DROPPED');cameraShake=12;beep(e.finalBoss?980:180,.25,e.finalBoss?'triangle':'sawtooth',.04);}
   enemies.splice(index,1);updateBossHud();
-  if(e.finalBoss){finalBossDefeated=true;finishRun(true,'boss');}
+  if(e.finalBoss){finalBossDefeated=true;releaseCombatFence(false);finishRun(true,'boss');}
+  else refreshCombatFence();
 }
 function damageEnemy(e,amount){e.hp-=amount;e.hitFlash=.09;if(e.hp<=0){const i=enemies.indexOf(e);if(i>=0)killEnemy(i);}}
 function update(dt){
-  elapsed+=dt;
-  if(elapsed>=RUN_LENGTH){elapsed=RUN_LENGTH;updateHud();finishRun(false,'timeout');return;}
+  worldTime+=dt;
+  if(!combatFence)elapsed+=dt;
+  if(elapsed>=RUN_LENGTH&&!combatFence){elapsed=RUN_LENGTH;updateHud();finishRun(false,'timeout');return;}
   const dx=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0)+virtualDir.x;
   const dy=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0)+virtualDir.y;
   const mag=Math.hypot(dx,dy)||1;const mx=dx/mag,my=dy/mag;
   player.x+=mx*player.speed*dt;player.y+=my*player.speed*dt;
+  if(combatFence){
+    const fx=player.x-combatFence.x,fy=player.y-combatFence.y,fd=Math.hypot(fx,fy)||1;
+    const allowed=combatFence.radius-player.r-13;
+    if(fd>allowed){player.x=combatFence.x+fx/fd*allowed;player.y=combatFence.y+fy/fd*allowed;}
+  }
   if(Math.abs(dx)+Math.abs(dy)>.05)player.facing=Math.atan2(my,mx);
   player.invuln=Math.max(0,player.invuln-dt);player.fireCooldown-=dt;
   if(player.regen>0&&player.hp<player.maxHp)player.hp=Math.min(player.maxHp,player.hp+player.regen*dt);
   if(player.fireCooldown<=0){fireAtTarget();player.fireCooldown=player.shotDelay;}
-  if(!finalBossSpawned&&elapsed>=RUN_LENGTH-30){finalBossSpawned=true;nextBossAt=Infinity;spawnBoss(true);}
-  else if(elapsed>=nextBossAt){spawnBoss(false);nextBossAt+=90;}
-  const interval=Math.max(.25,(1.16-elapsed*.0021)*getStage().spawnScale);spawnClock-=dt;
-  if(spawnClock<=0){const count=elapsed>210?2:1;if(enemies.length<140){for(let i=0;i<count&&enemies.length<140;i++){let type='grunt';const roll=Math.random();if(elapsed>35&&roll<.20)type='runner';if(elapsed>85&&roll>.77)type='tank';spawnEnemy(type);}}spawnClock=interval;}
+  // Encounters never overlap: a pending boss waits until the previous lockdown ends.
+  if(!combatFence&&!finalBossSpawned&&elapsed>=RUN_LENGTH-30){finalBossSpawned=true;nextBossAt=Infinity;spawnBoss(true);}
+  else if(!combatFence&&elapsed>=nextBossAt&&nextBossAt<RUN_LENGTH-30){spawnBoss(false);nextBossAt+=60;}
+  // The normal swarm is paused while the fence is active, leaving only the encounter boss.
+  if(!combatFence){
+    const interval=Math.max(.25,(1.16-elapsed*.0021)*getStage().spawnScale);spawnClock-=dt;
+    if(spawnClock<=0){const count=elapsed>105?2:1;if(enemies.length<140){for(let i=0;i<count&&enemies.length<140;i++){let type='grunt';const roll=Math.random();if(elapsed>35&&roll<.20)type='runner';if(elapsed>85&&roll>.77)type='tank';spawnEnemy(type);}}spawnClock=interval;}
+  }
   for(let i=projectiles.length-1;i>=0;i--){const p=projectiles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;let remove=p.life<=0;
     if(!remove){for(let j=enemies.length-1;j>=0;j--){const e=enemies[j];if(p.hitIds.has(e))continue;const rr=p.r+e.r;if(dist2(p,e)<rr*rr){p.hitIds.add(e);damageEnemy(e,p.damage);addParticle(p.x,p.y,'#7df5ff',4,65);p.remaining--;if(p.remaining<=0){remove=true;break;}}}}
     if(remove)projectiles.splice(i,1);
   }
   for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];e.hitFlash=Math.max(0,e.hitFlash-dt);const dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy)||1;e.vx=dx/d*e.speed;e.vy=dy/d*e.speed;e.x+=e.vx*dt;e.y+=e.vy*dt;
-    const rr=e.r+player.r-2;if(d<rr&&player.invuln<=0){player.hp-=e.damage;player.invuln=.68;cameraShake=5;addParticle(player.x,player.y,'#ff6d83',12,130);beep(130,.11,'sawtooth',.04);if(player.hp<=0){player.hp=0;finishRun(false);return;}}
+    if(e.boss)updateBossAttack(e,dt);
+    const rr=e.r+player.r-2;if(d<rr&&player.invuln<=0){damagePlayer(e.damage,e.x,e.y);if(player.hp<=0)return;}
   }
-  if(player.orbit>0){player.orbitClock+=dt;const bladeCount=player.orbit;for(let b=0;b<bladeCount;b++){const a=elapsed*2.5+b/ bladeCount*TAU;const bx=player.x+Math.cos(a)*62,by=player.y+Math.sin(a)*62;for(const e of enemies){if(dist2({x:bx,y:by},e)<(e.r+11)*(e.r+11)&&elapsed-e.orbitHit>.28){e.orbitHit=elapsed;damageEnemy(e,9+player.orbit*2);addParticle(bx,by,'#c6a4ff',3,70);}}}}
+  // Hostile boss bolts move independently of the player's auto-fire projectiles.
+  for(let i=hostileProjectiles.length-1;i>=0;i--){
+    const b=hostileProjectiles[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
+    let remove=b.life<=0;
+    const hitRadius=player.r+b.r;
+    if(!remove&&dist2(b,player)<hitRadius*hitRadius){
+      if(player.invuln<=0){damagePlayer(b.damage,b.x,b.y);if(player.hp<=0)return;}
+      remove=true;
+    }
+    if(remove)hostileProjectiles.splice(i,1);
+  }
+  if(player.orbit>0){player.orbitClock+=dt;const bladeCount=player.orbit;for(let b=0;b<bladeCount;b++){const a=worldTime*2.5+b/ bladeCount*TAU;const bx=player.x+Math.cos(a)*62,by=player.y+Math.sin(a)*62;for(const e of enemies){if(dist2({x:bx,y:by},e)<(e.r+11)*(e.r+11)&&worldTime-e.orbitHit>.28){e.orbitHit=worldTime;damageEnemy(e,9+player.orbit*2);addParticle(bx,by,'#c6a4ff',3,70);}}}}
   for(let i=gems.length-1;i>=0;i--){const g=gems[i];const d=Math.sqrt(dist2(g,player));g.phase+=dt*4;if(d<player.magnet){const pull=clamp((player.magnet-d)/player.magnet,0,1);const speed=220+pull*460;g.x+=(player.x-g.x)/Math.max(d,1)*speed*dt;g.y+=(player.y-g.y)/Math.max(d,1)*speed*dt;}if(d<player.r+g.r+4){gainXp(g.value);addParticle(g.x,g.y,'#5de9ff',5,75);beep(980,.045,'sine',.015);gems.splice(i,1);}}
   for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.pow(.08,dt);p.vy*=Math.pow(.08,dt);p.life-=dt;if(p.life<=0)particles.splice(i,1);}
   for(let i=floatingTexts.length-1;i>=0;i--){const t=floatingTexts[i];t.y-=25*dt;t.life-=dt;if(t.life<=0)floatingTexts.splice(i,1);}
@@ -450,7 +588,7 @@ function finishRun(victory,reason='defeat'){
     ui.endKicker.textContent=`STAGE 0${stage.id} · CLEAR`;ui.endTitle.innerHTML='Rift <span class="accent">Secured</span>';ui.endCopy.textContent=`The Void Titan has fallen. You cleared ${stage.name}.${rewardText}`;
   }else{
     ui.endKicker.textContent=reason==='timeout'?'TIME EXPIRED · FINAL BOSS REMAINS':'RUN COMPLETE';ui.endTitle.innerHTML=reason==='timeout'?'The Titan <span class="accent">Remains</span>':'You were <span class="accent">Overrun</span>';
-    ui.endCopy.textContent=reason==='timeout'?'Six minutes are up, but the Void Titan is still standing. The stage is not cleared yet — improve your upgrades and try again.':'The rift creatures overwhelmed your shield. Every run makes you stronger — adjust your build and try again.';
+    ui.endCopy.textContent=reason==='timeout'?'Three minutes are up, but the Void Titan is still standing. The stage is not cleared yet — improve your upgrades and try again.':'The rift creatures overwhelmed your shield. Every run makes you stronger — adjust your build and try again.';
   }
   $('endTime').textContent=fmtTime(elapsed);$('endKills').textContent=kills;$('endLevel').textContent=player.level;
   bestScore=Math.max(bestScore,Math.floor(score));profile.bestScores[stage.id]=Math.max(Number(profile.bestScores[stage.id]||0),Math.floor(score));
@@ -467,18 +605,81 @@ function drawBackground(w,h,cx,cy){
   const vg=ctx.createRadialGradient(w*.5,h*.48,10,w*.5,h*.48,Math.max(w,h)*.68);vg.addColorStop(0,'#16334a08');vg.addColorStop(1,'#020711a8');ctx.fillStyle=vg;ctx.fillRect(0,0,w,h);
 }
 function worldToScreen(x,y,cx,cy,w,h){return{x:x-cx+w/2,y:y-cy+h/2};}
+function drawCombatFence(cx,cy,w,h){
+  if(!combatFence)return;
+  const p=worldToScreen(combatFence.x,combatFence.y,cx,cy,w,h),r=combatFence.radius;
+  const pulse=.62+.28*(.5+.5*Math.sin(worldTime*7));
+  ctx.save();ctx.lineCap='round';
+  // Soft field glow and the main circular barrier.
+  ctx.shadowBlur=34;ctx.shadowColor='#5ce7f4';ctx.strokeStyle=`rgba(92,231,244,${.34*pulse})`;ctx.lineWidth=18;
+  ctx.beginPath();ctx.arc(p.x,p.y,r,0,TAU);ctx.stroke();
+  ctx.shadowBlur=16;ctx.strokeStyle=`rgba(137,250,255,${.94*pulse})`;ctx.lineWidth=4;
+  ctx.beginPath();ctx.arc(p.x,p.y,r,0,TAU);ctx.stroke();
+  // Moving dashed energy trace makes the fence visibly active.
+  ctx.setLineDash([13,9]);ctx.lineDashOffset=-worldTime*38;ctx.strokeStyle='rgba(222,255,255,.98)';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.arc(p.x,p.y,r-7,0,TAU);ctx.stroke();ctx.setLineDash([]);
+  // Bright posts mark the locked boundary like a perimeter fence.
+  for(let i=32-1;i>=0;i--){
+    const a=i/32*TAU+worldTime*.018,x=p.x+Math.cos(a)*r,y=p.y+Math.sin(a)*r;
+    ctx.save();ctx.translate(x,y);ctx.rotate(a);
+    ctx.shadowBlur=16;ctx.shadowColor='#72f3ff';ctx.fillStyle=i%3===0?'#fff3bd':'#9afaff';
+    ctx.fillRect(-3.5,-9,7,18);ctx.fillStyle='#4ccde8';ctx.fillRect(-1.5,-6,3,12);ctx.restore();
+  }
+  // Small inward-facing gate marks emphasise that the player is inside the arena.
+  ctx.shadowBlur=0;ctx.strokeStyle='rgba(255,202,116,.78)';ctx.lineWidth=2;
+  for(let i=0;i<4;i++){
+    const a=i*Math.PI/2+Math.PI/4,x=p.x+Math.cos(a)*r,y=p.y+Math.sin(a)*r;
+    ctx.beginPath();ctx.moveTo(x-Math.cos(a)*12,y-Math.sin(a)*12);ctx.lineTo(x+Math.cos(a)*5,y+Math.sin(a)*5);ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawBossWarnings(cx,cy,w,h){
+  for(const e of enemies){
+    if(!e.boss||e.attackWindup<=0)continue;
+    const p=worldToScreen(e.x,e.y,cx,cy,w,h),progress=1-e.attackWindup/e.attackWindupMax;
+    ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+    if(e.finalBoss&&e.attackPattern===1){
+      // Expanding red-violet ring warns that bolts will radiate in every direction.
+      const radius=44+progress*128;
+      ctx.shadowBlur=18;ctx.shadowColor='#c18aff';ctx.strokeStyle=`rgba(213,155,255,${.45+.45*progress})`;ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(p.x,p.y,radius,0,TAU);ctx.stroke();
+      ctx.setLineDash([8,7]);ctx.lineDashOffset=-worldTime*24;ctx.strokeStyle='#e8caff';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(p.x,p.y,radius+13,0,TAU);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle='#f0d9ff';ctx.font='900 10px Inter';ctx.textAlign='center';ctx.fillText('RADIAL BURST',p.x,p.y-radius-10);
+    }else{
+      // A glowing line and target reticle mark the aimed bolt's predicted path.
+      const length=570,endX=p.x+Math.cos(e.attackAngle)*length,endY=p.y+Math.sin(e.attackAngle)*length;
+      ctx.shadowBlur=20;ctx.shadowColor='#ff795f';ctx.strokeStyle=`rgba(255,106,91,${.28+.55*progress})`;ctx.lineWidth=13;
+      ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(endX,endY);ctx.stroke();
+      ctx.setLineDash([11,8]);ctx.strokeStyle='#ffd0a3';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(endX,endY);ctx.stroke();ctx.setLineDash([]);
+      const target=worldToScreen(e.attackTargetX,e.attackTargetY,cx,cy,w,h);
+      ctx.shadowBlur=14;ctx.strokeStyle='#ffb48d';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(target.x,target.y,16+progress*7,0,TAU);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(target.x-24,target.y);ctx.lineTo(target.x-9,target.y);ctx.moveTo(target.x+9,target.y);ctx.lineTo(target.x+24,target.y);ctx.moveTo(target.x,target.y-24);ctx.lineTo(target.x,target.y-9);ctx.moveTo(target.x,target.y+9);ctx.lineTo(target.x,target.y+24);ctx.stroke();
+      ctx.fillStyle='#ffd2b5';ctx.font='900 10px Inter';ctx.textAlign='center';ctx.fillText('DODGE!',target.x,target.y-29);
+    }
+    ctx.restore();
+  }
+}
+function drawHostileProjectiles(cx,cy,w,h){
+  for(const b of hostileProjectiles){
+    const p=worldToScreen(b.x,b.y,cx,cy,w,h);ctx.save();ctx.translate(p.x,p.y);ctx.shadowBlur=20;ctx.shadowColor=b.color;ctx.fillStyle=b.color;
+    ctx.beginPath();ctx.arc(0,0,b.r,0,TAU);ctx.fill();
+    ctx.fillStyle='#fff4';ctx.beginPath();ctx.arc(-b.r*.28,-b.r*.28,b.r*.38,0,TAU);ctx.fill();
+    ctx.strokeStyle='#fff9';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,b.r+3,0,TAU);ctx.stroke();ctx.restore();
+  }
+}
 function drawGem(g,cx,cy,w,h){const p=worldToScreen(g.x,g.y,cx,cy,w,h);if(p.x<-30||p.x>w+30||p.y<-30||p.y>h+30)return;const pulse=1+Math.sin(g.phase)*.12;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.PI/4);ctx.scale(pulse,pulse);ctx.shadowBlur=13;ctx.shadowColor='#55eaff';ctx.fillStyle='#58e9ff';ctx.fillRect(-5,-5,10,10);ctx.fillStyle='#d5ffff';ctx.fillRect(-2,-2,4,4);ctx.restore();}
 function drawEnemy(e,cx,cy,w,h){const p=worldToScreen(e.x,e.y,cx,cy,w,h);if(p.x<-80||p.x>w+80||p.y<-80||p.y>h+80)return;ctx.save();ctx.translate(p.x,p.y);ctx.shadowBlur=e.boss?28:15;ctx.shadowColor=e.color;ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(4,e.r*.72,e.r*.9,e.r*.36,0,0,TAU);ctx.fill();ctx.shadowBlur=e.boss?25:12;
   if(e.type==='runner'){ctx.rotate(Math.PI/4);ctx.fillStyle=e.hitFlash?'#fff':e.color;ctx.fillRect(-e.r*.72,-e.r*.72,e.r*1.44,e.r*1.44);ctx.fillStyle='#fff2';ctx.fillRect(-4,-e.r*.6,5,e.r*1.2);}
   else if(e.type==='tank'){ctx.rotate(Math.PI/8);ctx.fillStyle=e.hitFlash?'#fff':e.color;ctx.beginPath();for(let i=0;i<8;i++){const a=i*TAU/8;ctx.lineTo(Math.cos(a)*e.r,Math.sin(a)*e.r);}ctx.closePath();ctx.fill();ctx.fillStyle='#d8c4ff55';ctx.beginPath();ctx.arc(0,0,e.r*.55,0,TAU);ctx.fill();}
-  else if(e.boss){ctx.rotate(elapsed*(e.finalBoss?.26:.15));ctx.fillStyle=e.hitFlash?'#fff':e.color;ctx.beginPath();for(let i=0;i<16;i++){const a=i*TAU/16,r=i%2===0?e.r:e.r*.78;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);}ctx.closePath();ctx.fill();ctx.fillStyle='#561c48';ctx.beginPath();ctx.arc(0,0,e.r*.55,0,TAU);ctx.fill();ctx.fillStyle='#fff0a9';for(const x of [-13,13]){ctx.beginPath();ctx.ellipse(x,-3,5,8,0,0,TAU);ctx.fill();}ctx.fillStyle='#28102a';ctx.beginPath();ctx.arc(0,15,10,0,Math.PI);ctx.fill();}
+  else if(e.boss){ctx.rotate(worldTime*(e.finalBoss?.26:.15));ctx.fillStyle=e.hitFlash?'#fff':e.color;ctx.beginPath();for(let i=0;i<16;i++){const a=i*TAU/16,r=i%2===0?e.r:e.r*.78;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);}ctx.closePath();ctx.fill();ctx.fillStyle='#561c48';ctx.beginPath();ctx.arc(0,0,e.r*.55,0,TAU);ctx.fill();ctx.fillStyle='#fff0a9';for(const x of [-13,13]){ctx.beginPath();ctx.ellipse(x,-3,5,8,0,0,TAU);ctx.fill();}ctx.fillStyle='#28102a';ctx.beginPath();ctx.arc(0,15,10,0,Math.PI);ctx.fill();}
   else{ctx.fillStyle=e.hitFlash?'#fff':e.color;ctx.beginPath();ctx.arc(0,0,e.r,0,TAU);ctx.fill();ctx.fillStyle='#ffb5c3';ctx.beginPath();ctx.arc(-5,-4,4,0,TAU);ctx.arc(6,-4,4,0,TAU);ctx.fill();ctx.fillStyle='#481b36';ctx.beginPath();ctx.arc(-5,-4,1.6,0,TAU);ctx.arc(6,-4,1.6,0,TAU);ctx.fill();}
   ctx.shadowBlur=0;
   if(e.hp<e.maxHp||e.boss){const bw=e.boss?66:34;ctx.fillStyle='#180f20';ctx.fillRect(-bw/2,-e.r-10,bw,4);ctx.fillStyle=e.boss?'#ff6b88':'#8cffc9';ctx.fillRect(-bw/2,-e.r-10,bw*clamp(e.hp/e.maxHp,0,1),4);}
   ctx.restore();}
 function drawPlayer(cx,cy,w,h){const p=worldToScreen(player.x,player.y,cx,cy,w,h),skin=getSkin();ctx.save();ctx.translate(p.x,p.y);if(player.invuln>0&&Math.floor(player.invuln*18)%2===0)ctx.globalAlpha=.42;
   ctx.shadowBlur=22;ctx.shadowColor=skin.glow;ctx.fillStyle='#0009';ctx.beginPath();ctx.ellipse(2,13,19,10,0,0,TAU);ctx.fill();
-  if(player.orbit>0){for(let i=0;i<player.orbit;i++){const a=elapsed*2.5+i/player.orbit*TAU;const bx=Math.cos(a)*62,by=Math.sin(a)*62;ctx.save();ctx.translate(bx,by);ctx.rotate(a+Math.PI/4);ctx.shadowBlur=18;ctx.shadowColor='#c6a4ff';ctx.fillStyle='#d6c0ff';ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(8,7);ctx.lineTo(0,3);ctx.lineTo(-8,7);ctx.closePath();ctx.fill();ctx.restore();}}
+  if(player.orbit>0){for(let i=0;i<player.orbit;i++){const a=worldTime*2.5+i/player.orbit*TAU;const bx=Math.cos(a)*62,by=Math.sin(a)*62;ctx.save();ctx.translate(bx,by);ctx.rotate(a+Math.PI/4);ctx.shadowBlur=18;ctx.shadowColor='#c6a4ff';ctx.fillStyle='#d6c0ff';ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(8,7);ctx.lineTo(0,3);ctx.lineTo(-8,7);ctx.closePath();ctx.fill();ctx.restore();}}
   ctx.shadowBlur=16;ctx.shadowColor=skin.glow;ctx.rotate(player.facing);
   ctx.fillStyle=skin.dark;ctx.beginPath();ctx.roundRect(-15,-15,30,30,9);ctx.fill();
   ctx.fillStyle=skin.main;ctx.beginPath();ctx.roundRect(-11,-12,22,24,7);ctx.fill();
@@ -491,13 +692,24 @@ function drawPlayer(cx,cy,w,h){const p=worldToScreen(player.x,player.y,cx,cy,w,h
 function drawProjectiles(cx,cy,w,h){for(const b of projectiles){const p=worldToScreen(b.x,b.y,cx,cy,w,h);ctx.save();ctx.shadowBlur=18;ctx.shadowColor='#65edff';ctx.fillStyle='#a9fbff';ctx.beginPath();ctx.arc(p.x,p.y,b.r,0,TAU);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x-1.5,p.y-1.5,2,0,TAU);ctx.fill();ctx.restore();}}
 function drawFx(cx,cy,w,h){for(const p of particles){const s=worldToScreen(p.x,p.y,cx,cy,w,h);ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(s.x,s.y,p.size,0,TAU);ctx.fill();}ctx.globalAlpha=1;for(const t of floatingTexts){const s=worldToScreen(t.x,t.y,cx,cy,w,h);ctx.globalAlpha=clamp(t.life/.8,0,1);ctx.font='900 11px Inter';ctx.textAlign='center';ctx.fillStyle=t.color;ctx.shadowBlur=9;ctx.shadowColor='#000';ctx.fillText(t.text,s.x,s.y);}ctx.globalAlpha=1;ctx.shadowBlur=0;}
 function render(){const dpr=Math.min(window.devicePixelRatio||1,2),rect=canvas.getBoundingClientRect(),w=rect.width,h=rect.height;if(!w||!h)return;ctx.setTransform(dpr,0,0,dpr,0,0);let cx=player?player.x:0,cy=player?player.y:0;
-  const shake=cameraShake>0?rand(-cameraShake,cameraShake):0;cx-=shake;cy+=shake;
+  // Keep the entire enlarged fence in view throughout a locked encounter.
+  if(combatFence){cx=combatFence.x;cy=combatFence.y;}
+  const shake=combatFence?0:(cameraShake>0?rand(-cameraShake,cameraShake):0);cx-=shake;cy+=shake;
   drawBackground(w,h,cx,cy);
+  // Scale the entire world around the viewport centre during lockdown so
+  // the complete circular seal (including its glow) fits on portrait screens.
+  const fenceScale=combatFence?Math.min(1,(Math.min(w,h)-58)/(combatFence.radius*2+50)):1;
+  ctx.save();
+  if(fenceScale<1){ctx.translate(w/2,h/2);ctx.scale(fenceScale,fenceScale);ctx.translate(-w/2,-h/2);}
+  drawCombatFence(cx,cy,w,h);
   for(const g of gems)drawGem(g,cx,cy,w,h);
+  drawBossWarnings(cx,cy,w,h);
   for(const e of enemies)drawEnemy(e,cx,cy,w,h);
   drawProjectiles(cx,cy,w,h);
+  drawHostileProjectiles(cx,cy,w,h);
   if(player)drawPlayer(cx,cy,w,h);
   drawFx(cx,cy,w,h);
+  ctx.restore();
   if(state==='menu'){ctx.fillStyle='#7befff';ctx.globalAlpha=.65;ctx.font='800 10px Inter';ctx.textAlign='center';ctx.fillText('MOVE TO SURVIVE  /  COLLECT SHARDS  /  EVOLVE',w/2,h-22);ctx.globalAlpha=1;}
 }
 function frame(now){const dt=Math.min((now-lastFrame)/1000,.04)||0;lastFrame=now;if(state==='running')update(dt);render();requestAnimationFrame(frame);}
@@ -515,7 +727,7 @@ function releaseStick(e){if(e.pointerId!==joystickPointer)return;joystickPointer
 ui.joystick.addEventListener('pointerup',releaseStick);ui.joystick.addEventListener('pointercancel',releaseStick);ui.joystick.addEventListener('lostpointercapture',()=>{joystickPointer=null;virtualDir={x:0,y:0};ui.knob.style.transform='translate(0,0)';});
 
 $('startBtn').addEventListener('click',startRun);$('launchBtn').addEventListener('click',startRun);$('resumeBtn').addEventListener('click',resumeGame);$('pauseRestartBtn').addEventListener('click',startRun);$('againBtn').addEventListener('click',startRun);$('restartBtn').addEventListener('click',()=>{if(state!=='menu')startRun();});$('pauseBtn').addEventListener('click',togglePause);$('pauseTop').addEventListener('click',togglePause);$('mobilePause').addEventListener('click',togglePause);$('menuBtn').addEventListener('click',toMenu);
-$('soundBtn').addEventListener('click',()=>{soundOn=!soundOn;$('soundBtn').textContent=soundOn?'♫':'♪';$('soundBtn').style.color=soundOn?'#f4f8ff':'#8294ab';if(soundOn)beep(650,.08);});
+$('soundBtn').addEventListener('click',()=>{soundOn=!soundOn;$('soundBtn').textContent=soundOn?'♫':'♪';$('soundBtn').style.color=soundOn?'#f4f8ff':'#8294ab';if(soundOn){startBackgroundMusic();beep(650,.08);}else{stopBackgroundMusic();}});
 // Initial command dashboard
 resetRun();state='menu';setOverlay(null);$('gamePanel').classList.remove('active');$('pauseTop').style.display='none';document.querySelector('.controls-help').classList.remove('active');renderDashboard();
 })();
