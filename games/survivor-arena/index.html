@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#07101f">
+<title>Survivor Arena | RRDDGames</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap');
+:root{--bg:#070d19;--panel:#101b2d;--panel2:#14233a;--line:#263c59;--cyan:#5ce7f4;--mint:#8dffca;--gold:#ffd879;--red:#ff6178;--text:#f4f8ff;--muted:#93a7c4;--purple:#b69cff}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at 50% -20%,#18365a 0,#0a1526 48%,#050a13 100%);color:var(--text);font-family:Inter,system-ui,sans-serif}
+body{min-height:100vh;overflow-x:hidden}
+button{font:inherit;color:inherit}
+.page{width:min(1320px,calc(100% - 34px));margin:0 auto;padding:18px 0 34px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 auto 18px;padding:10px 14px;border:1px solid #29415e;border-radius:18px;background:#0b1728d9;box-shadow:0 12px 35px #0004;backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--text)}
+.brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#5ce7f4,#3e89e9);color:#07101e;font-size:22px;font-weight:900;box-shadow:0 0 22px #5ce7f433}
+.brand-name{font-weight:900;letter-spacing:1.8px;font-size:15px}.brand-name span{color:var(--cyan)}
+.brand-sub{font-size:9px;letter-spacing:2.1px;color:var(--muted);margin-top:2px}
+.top-right{display:flex;align-items:center;gap:10px}
+.top-tag{font-size:10px;letter-spacing:1.3px;font-weight:800;color:#b6c7dc;border:1px solid #2c4562;background:#101f33;padding:8px 11px;border-radius:999px}
+.icon-btn{height:39px;min-width:42px;border:1px solid #304a67;border-radius:12px;background:#14253c;cursor:pointer;transition:.18s;font-size:17px}
+.icon-btn:hover{background:#1c3553;transform:translateY(-1px)}
+.hero{display:flex;align-items:end;justify-content:space-between;gap:20px;margin:10px 2px 15px}
+.eyebrow{font-size:10px;font-weight:900;letter-spacing:3.5px;color:var(--cyan);text-transform:uppercase;margin-bottom:7px}
+h1{font-family:'Barlow Condensed',Impact,sans-serif;font-size:clamp(35px,5vw,58px);line-height:.94;letter-spacing:1px;text-transform:uppercase;margin:0;text-shadow:0 5px 24px #4de2ff22}
+h1 em{font-style:normal;color:var(--cyan)}
+.hero-copy{font-size:12px;line-height:1.65;color:#9eb1cc;max-width:560px;margin:8px 0 0}
+.hero-right{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pill{font-size:10px;font-weight:800;letter-spacing:1px;padding:8px 10px;border:1px solid #28415f;background:#0b192a;border-radius:999px;color:#bbcee4}
+.game-panel{border:1px solid #29415f;background:linear-gradient(160deg,#101e32,#091321 78%);padding:12px;border-radius:22px;box-shadow:0 22px 60px #0005;position:relative}
+.hud{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.hud-card{min-height:56px;border:1px solid #29415b;background:#0c192a;border-radius:13px;padding:8px 11px;position:relative;overflow:hidden}
+.hud-card:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,#5ce7f4,#5c95f4);opacity:.58}
+.hud-label{font-size:9px;letter-spacing:1.7px;color:#8fa5c2;font-weight:900;text-transform:uppercase}
+.hud-value{font-family:'Barlow Condensed',Impact,sans-serif;font-size:25px;line-height:1.1;font-weight:800;letter-spacing:.5px;margin-top:2px}
+.hud-value small{font-family:Inter,sans-serif;font-size:10px;color:#8fa5c2;font-weight:700;letter-spacing:0}
+.health-wrap{height:6px;border-radius:99px;background:#29394b;overflow:hidden;margin-top:4px}.health-fill{height:100%;width:100%;background:linear-gradient(90deg,#ff5e79,#ff9b73);border-radius:99px;transition:width .15s}
+.xp-track{height:6px;border-radius:99px;background:#26394e;overflow:hidden;margin-top:4px}.xp-fill{height:100%;width:0;background:linear-gradient(90deg,#50d4fb,#8e9aff);transition:width .2s}
+.arena-wrap{position:relative;width:100%;aspect-ratio:1000/630;min-height:360px;border-radius:15px;overflow:hidden;border:1px solid #304b69;background:#08111f;isolation:isolate}
+#arena{display:block;width:100%;height:100%;touch-action:none}
+.arena-vignette{pointer-events:none;position:absolute;inset:0;z-index:1;box-shadow:inset 0 0 70px #020814a6,inset 0 0 2px 1px #8fefff16}
+.bossbar{position:absolute;z-index:3;top:13px;left:50%;transform:translateX(-50%);width:min(430px,68%);display:none;text-align:center;pointer-events:none}
+.bossbar.show{display:block}.boss-name{font-size:9px;letter-spacing:2px;font-weight:900;color:#ff9caa;text-shadow:0 2px 8px #000;margin-bottom:5px}.boss-track{height:8px;background:#381d31;border:1px solid #9b405f;border-radius:99px;overflow:hidden;box-shadow:0 3px 15px #0008}.boss-fill{height:100%;width:100%;background:linear-gradient(90deg,#ff526f,#ffad74);transition:width .15s}
+.overlay{position:absolute;z-index:5;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:#030916b8;backdrop-filter:blur(7px);opacity:1;visibility:visible;transition:opacity .18s,visibility .18s}
+.overlay.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.modal{width:min(560px,100%);border:1px solid #45617f;border-radius:20px;padding:25px;background:linear-gradient(145deg,#172b43f7,#0b1729f7);box-shadow:0 25px 80px #0009;text-align:center;position:relative;overflow:hidden}
+.modal:before{content:"";position:absolute;left:-20%;right:-20%;top:-70px;height:160px;background:radial-gradient(ellipse,#42d8ff22,transparent 65%);pointer-events:none}
+.modal>*{position:relative}
+.modal-kicker{font-size:10px;letter-spacing:3px;color:var(--cyan);font-weight:900;margin-bottom:10px}
+.modal-title{font-family:'Barlow Condensed',Impact,sans-serif;font-size:clamp(36px,6vw,58px);font-weight:900;line-height:.9;letter-spacing:1px;text-transform:uppercase;margin:0 0 11px}
+.modal-title .accent{color:var(--cyan)}
+.modal-copy{font-size:12px;line-height:1.65;color:#b0c1d6;max-width:410px;margin:0 auto 19px}
+.primary-btn,.secondary-btn{border:0;border-radius:12px;padding:13px 21px;font-size:11px;letter-spacing:1.5px;font-weight:900;text-transform:uppercase;cursor:pointer;transition:transform .15s,filter .15s,background .15s}
+.primary-btn{background:linear-gradient(110deg,#68eff0,#54aef7);color:#061321;box-shadow:0 7px 22px #4cdcf044}.primary-btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.secondary-btn{background:#172b44;border:1px solid #3a5675;color:#e4edf8}.secondary-btn:hover{background:#203a59}
+.modal-actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+.start-tips{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:18px 0 0}.start-tips span{font-size:10px;color:#9db0c9;border:1px solid #304964;border-radius:8px;padding:7px 9px;background:#0b1829}
+.upgrade-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 5px}
+.upgrade-card{border:1px solid #395572;border-radius:14px;background:linear-gradient(160deg,#1a304b,#102039);padding:14px 11px;text-align:left;min-height:160px;cursor:pointer;transition:.16s;display:flex;flex-direction:column;gap:8px}
+.upgrade-card:hover{transform:translateY(-4px);border-color:#6ce8f2;box-shadow:0 10px 26px #0005,0 0 20px #54d9f21c}
+.upgrade-icon{font-size:25px;line-height:1}.upgrade-name{font-weight:900;font-size:11px;letter-spacing:.5px;color:#f3f8ff}.upgrade-level{font-size:8px;letter-spacing:1.2px;color:var(--cyan);font-weight:900}.upgrade-desc{font-size:10px;line-height:1.45;color:#a9bad0}
+.result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:17px 0 20px}.result-stat{padding:11px 8px;border:1px solid #304a66;border-radius:11px;background:#0b1a2c}.result-stat strong{display:block;font-family:'Barlow Condensed',Impact,sans-serif;font-size:29px}.result-stat small{font-size:8px;letter-spacing:1.5px;color:#94aac5;font-weight:900}
+.pause-symbol{font-size:42px;color:var(--cyan);line-height:1;margin-bottom:8px}
+.hud-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:1px 2px 0}
+.hint{font-size:10px;color:#8fa5c1;line-height:1.5}.hint strong{color:#c7d8ea}
+.bottom-actions{display:flex;gap:7px;align-items:center}.small-btn{background:#14263e;border:1px solid #304b69;padding:8px 11px;border-radius:9px;font-size:9px;font-weight:900;letter-spacing:1px;color:#c7d8eb;cursor:pointer}.small-btn:hover{background:#1b3552}
+.controls-help{display:flex;gap:16px;align-items:center;margin:12px 3px 0;flex-wrap:wrap}.help-item{font-size:10px;color:#91a5bf}.key{display:inline-block;min-width:19px;text-align:center;border:1px solid #3d5773;background:#12243a;border-radius:5px;padding:3px 5px;color:#dce8f5;font-size:9px;font-weight:800;margin-right:3px}
+.mobile-controls{display:none;position:absolute;z-index:4;left:12px;bottom:12px;width:112px;height:112px;touch-action:none;user-select:none}
+.stick-base{position:absolute;inset:0;border:1px solid #86dce75c;border-radius:50%;background:#0c1e32a8;box-shadow:0 5px 20px #0005;backdrop-filter:blur(4px)}
+.stick-knob{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px;border-radius:50%;background:linear-gradient(145deg,#85eff1,#388ed5);border:2px solid #d2ffff;box-shadow:0 0 20px #5ce7f488;pointer-events:none;transform:translate(0,0)}
+.mobile-pause{display:none;position:absolute;z-index:4;right:12px;bottom:17px;width:47px;height:47px;border-radius:50%;background:#12243acc;border:1px solid #88dfe57a;font-size:16px;backdrop-filter:blur(5px)}
+.toast{position:absolute;z-index:4;top:48px;left:50%;transform:translate(-50%,-8px);padding:9px 14px;border:1px solid #6bddea;border-radius:999px;background:#0b2035eF;color:#caffff;font-size:10px;letter-spacing:1.2px;font-weight:900;opacity:0;pointer-events:none;transition:.25s;white-space:nowrap}.toast.show{opacity:1;transform:translate(-50%,0)}
+.footer{display:flex;justify-content:space-between;gap:15px;color:#637b99;font-size:9px;letter-spacing:1.1px;margin:15px 4px 0}
+@media(max-width:760px){.page{width:min(100% - 18px,680px);padding-top:9px}.topbar{margin-bottom:13px}.top-tag{display:none}.hero{align-items:start;flex-direction:column;gap:10px}.hero-right{justify-content:flex-start}.game-panel{padding:8px;border-radius:17px}.hud{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.hud-card{min-height:49px;padding:7px 7px;border-radius:10px}.hud-label{font-size:7px;letter-spacing:1px}.hud-value{font-size:21px}.arena-wrap{min-height:300px}.overlay{padding:9px}.modal{padding:19px 14px;border-radius:16px}.upgrade-grid{gap:6px}.upgrade-card{padding:10px 8px;min-height:145px}.upgrade-icon{font-size:22px}.upgrade-name{font-size:10px}.upgrade-desc{font-size:9px}.mobile-controls{display:block}.mobile-pause{display:block}.controls-help{gap:9px}.hint{font-size:9px}.footer{font-size:8px}}
+@media(max-width:430px){.page{width:calc(100% - 12px)}.topbar{padding:8px 10px}.brand-mark{width:33px;height:33px}.brand-name{font-size:13px}.arena-wrap{min-height:270px}.hud-card{padding:6px 5px}.hud-label{font-size:6px;letter-spacing:.7px}.hud-value{font-size:18px}.upgrade-grid{grid-template-columns:1fr;max-height:52vh;overflow:auto}.upgrade-card{min-height:0;display:grid;grid-template-columns:35px 1fr;grid-template-rows:auto auto;column-gap:9px;padding:10px}.upgrade-icon{grid-row:1/3;align-self:center}.upgrade-desc{grid-column:2}.result-grid{gap:5px}.result-stat strong{font-size:24px}.modal-copy{font-size:11px}}
+@media(hover:none),(pointer:coarse){.mobile-controls{display:block}.mobile-pause{display:block}}
+
+/* COMMAND HUB / CAMPAIGN DASHBOARD */
+.dashboard{border:1px solid #29415f;border-radius:23px;background:linear-gradient(145deg,#101e32f2,#081321f5);box-shadow:0 22px 60px #0006;padding:clamp(15px,2.2vw,25px);margin:0 0 16px;position:relative;overflow:hidden}
+.dashboard:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 14% 0%,#55dff51a,transparent 36%),radial-gradient(ellipse at 92% 100%,#986aff12,transparent 34%)}
+.dashboard>*{position:relative}
+.dash-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:18px}
+.dash-kicker{font-size:9px;letter-spacing:3px;color:var(--cyan);font-weight:900;margin-bottom:7px}
+.dash-title{font:900 clamp(34px,4vw,49px)/.9 'Barlow Condensed',Impact,sans-serif;letter-spacing:1px;text-transform:uppercase;margin:0}
+.dash-title em{font-style:normal;color:var(--cyan)}
+.dash-subtitle{font-size:11px;color:#97abc5;line-height:1.6;margin:8px 0 0;max-width:580px}
+.career-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:16px}
+.career-stat{padding:10px 13px;border:1px solid #29435f;background:#0a1829;border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.career-stat span{font-size:8px;font-weight:900;letter-spacing:1.3px;color:#8da5c2;text-transform:uppercase}
+.career-stat strong{font:800 21px 'Barlow Condensed',Impact,sans-serif;color:#eefaff}
+.dash-columns{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(310px,.88fr);gap:13px;align-items:stretch}
+.dash-panel{border:1px solid #29425e;border-radius:17px;background:linear-gradient(155deg,#12233a,#0a1728);padding:15px;min-width:0}
+.dash-panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:13px}
+.dash-panel-kicker{font-size:8px;letter-spacing:2px;color:#6bdce9;font-weight:900;margin-bottom:5px}
+.dash-panel h2{font:800 24px/.95 'Barlow Condensed',Impact,sans-serif;text-transform:uppercase;letter-spacing:.5px;margin:0}
+.dash-panel-note{font-size:9px;color:#7890ae;text-align:right;line-height:1.4}
+.stage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.stage-card{border:1px solid #344e6b;border-radius:13px;background:#0b1829;padding:0;text-align:left;overflow:hidden;cursor:pointer;min-width:0;transition:.16s;position:relative}
+.stage-card:hover:not(:disabled){transform:translateY(-2px);border-color:#7deaf2;box-shadow:0 8px 22px #0005}
+.stage-card.selected{border-color:var(--stage-accent);box-shadow:0 0 0 1px var(--stage-accent),0 0 20px color-mix(in srgb,var(--stage-accent) 20%,transparent)}
+.stage-card:disabled{cursor:not-allowed;filter:saturate(.5);opacity:.72}
+.stage-art{height:91px;padding:10px 11px;position:relative;overflow:hidden;background:radial-gradient(circle at 72% 40%,color-mix(in srgb,var(--stage-accent) 48%,transparent),transparent 27%),linear-gradient(125deg,var(--stage-a),var(--stage-b))}
+.stage-art:before,.stage-art:after{content:"";position:absolute;border:1px solid color-mix(in srgb,var(--stage-accent) 38%,transparent);border-radius:50%;width:110px;height:110px;right:-12px;top:-52px;box-shadow:0 0 0 12px #ffffff05,0 0 0 26px #ffffff04}
+.stage-art:after{width:62px;height:62px;right:22px;top:28px;border-width:2px;box-shadow:0 0 25px color-mix(in srgb,var(--stage-accent) 45%,transparent),inset 0 0 16px color-mix(in srgb,var(--stage-accent) 30%,transparent)}
+.stage-number{font-size:8px;letter-spacing:1.7px;font-weight:900;color:#d5e9ff;position:relative;z-index:1}
+.stage-symbol{position:absolute;right:39px;top:31px;font-size:28px;filter:drop-shadow(0 0 12px var(--stage-accent));z-index:1}
+.stage-art-label{position:absolute;left:11px;bottom:9px;font-size:8px;letter-spacing:1.3px;font-weight:900;color:#f3f8ff;text-shadow:0 2px 8px #000}
+.stage-info{padding:10px 11px 11px}
+.stage-info-top{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.stage-name{font-size:11px;font-weight:900;letter-spacing:.15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-state{font-size:7px;font-weight:900;letter-spacing:.9px;padding:5px 6px;border-radius:99px;background:#162e43;color:#a9c3dd;white-space:nowrap}
+.stage-state.cleared{background:#14382f;color:#8dffca}.stage-state.locked{background:#30263b;color:#c2a6db}
+.stage-desc{font-size:9px;line-height:1.45;color:#92a8c2;margin-top:6px;min-height:26px}
+.stage-difficulty{font-size:8px;font-weight:900;letter-spacing:1px;color:var(--stage-accent);margin-top:8px}
+.stage-selected-info{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;margin-top:10px;border:1px solid #314a65;border-radius:11px;background:#091727}
+.stage-selected-info strong{display:block;font-size:10px;letter-spacing:.5px}.stage-selected-info small{display:block;color:#849bb6;font-size:8px;margin-top:3px;line-height:1.4}
+.stage-selected-info .selected-time{font:800 20px 'Barlow Condensed',Impact,sans-serif;color:#dffbff;white-space:nowrap}
+.loadout-panel{display:flex;flex-direction:column}
+.pilot-showcase{display:flex;align-items:center;gap:14px;min-height:139px;border:1px solid #2b4561;border-radius:14px;background:radial-gradient(ellipse at 28% 50%,#24527744,transparent 48%),#091727;padding:12px;margin-bottom:13px}
+.pilot-preview{width:116px;height:116px;flex:none;display:grid;place-items:center;position:relative;border-radius:50%;background:radial-gradient(circle,#23405a 0,#10233a 58%,#0a1728 72%);border:1px solid #3c607d;box-shadow:inset 0 0 25px #4de8ff15}
+.pilot-preview:before,.pilot-preview:after{content:"";position:absolute;inset:9px;border:1px solid color-mix(in srgb,var(--pilot-glow) 45%,transparent);border-radius:50%;animation:pilotSpin 13s linear infinite}
+.pilot-preview:after{inset:19px;border-style:dashed;opacity:.45;animation-direction:reverse;animation-duration:19s}
+@keyframes pilotSpin{to{transform:rotate(360deg)}}
+.pilot-sprite{width:48px;height:48px;border-radius:15px;position:relative;z-index:1;transform:rotate(-12deg);background:linear-gradient(145deg,var(--pilot-main),var(--pilot-dark));border:3px solid color-mix(in srgb,var(--pilot-glow) 72%,white);box-shadow:0 0 24px var(--pilot-glow),inset 0 0 0 5px color-mix(in srgb,var(--pilot-core) 55%,transparent)}
+.pilot-sprite:before{content:"";position:absolute;width:22px;height:17px;left:10px;top:8px;border-radius:6px;background:var(--pilot-core);box-shadow:0 0 10px var(--pilot-glow)}
+.pilot-sprite:after{content:"";position:absolute;width:18px;height:8px;right:-14px;top:17px;border-radius:4px;background:var(--pilot-main);border:1px solid var(--pilot-core);box-shadow:0 0 10px var(--pilot-glow)}
+.pilot-details{min-width:0}.pilot-label{font-size:8px;letter-spacing:2px;color:#7f9ab8;font-weight:900}.pilot-name{font:900 27px/.95 'Barlow Condensed',Impact,sans-serif;text-transform:uppercase;margin:5px 0;color:var(--pilot-glow)}.pilot-description{font-size:9px;color:#9ab0ca;line-height:1.5;max-width:220px}.pilot-equipped{font-size:7px;font-weight:900;letter-spacing:1px;color:#8dffca;margin-top:8px}
+.skin-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:1px 0 8px}.skin-heading strong{font-size:9px;letter-spacing:1.5px}.skin-heading span{font-size:8px;color:#829ab5}
+.skin-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.skin-card{min-width:0;position:relative;display:flex;align-items:center;gap:7px;padding:8px 7px;border:1px solid #304963;border-radius:10px;background:#0a1728;cursor:pointer;text-align:left;transition:.15s}
+.skin-card:hover:not(:disabled){border-color:#72dce9;transform:translateY(-1px)}.skin-card.selected{border-color:#76e8ef;background:#102b3d;box-shadow:inset 0 0 0 1px #76e8ef44}.skin-card:disabled{cursor:not-allowed;opacity:.52}
+.skin-orb{width:27px;height:27px;flex:none;border-radius:9px;transform:rotate(-10deg);border:2px solid var(--skin-glow);background:linear-gradient(145deg,var(--skin-main),var(--skin-dark));box-shadow:0 0 10px color-mix(in srgb,var(--skin-glow) 58%,transparent),inset 0 0 0 4px color-mix(in srgb,var(--skin-core) 60%,transparent)}
+.skin-text{min-width:0}.skin-text strong{display:block;font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.skin-text small{display:block;font-size:7px;color:#8ea4bd;margin-top:3px;white-space:nowrap}
+.dash-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:13px;border-top:1px solid #263e59}
+.dash-footnote{font-size:9px;color:#8299b5;line-height:1.5}.dash-footnote strong{color:#b9d5eb}
+.launch-btn{min-width:220px;border:0;border-radius:12px;padding:14px 20px;background:linear-gradient(105deg,#69f0e8,#69b8ff);color:#061321;font-size:10px;font-weight:1000;letter-spacing:1.4px;cursor:pointer;box-shadow:0 7px 23px #4cdcf033;transition:.16s}
+.launch-btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.stage-chip{position:absolute;z-index:3;top:12px;left:13px;border:1px solid #7ddce455;border-radius:99px;background:#071727c9;padding:7px 10px;color:#d7faff;font-size:8px;letter-spacing:1.5px;font-weight:900;backdrop-filter:blur(5px)}
+.game-panel{display:none}.game-panel.active{display:block}.controls-help{display:none}.controls-help.active{display:flex}
+@media(max-width:850px){.dash-columns{grid-template-columns:1fr}.loadout-panel{min-height:0}.pilot-showcase{min-height:120px}.pilot-preview{width:100px;height:100px}}
+@media(max-width:600px){.dashboard{padding:13px;border-radius:17px}.dash-heading{align-items:flex-start;flex-direction:column;gap:8px}.career-strip{gap:6px}.career-stat{padding:9px 8px;display:block}.career-stat span{display:block;font-size:7px}.career-stat strong{display:block;margin-top:4px;font-size:19px}.stage-grid{gap:7px}.stage-art{height:76px;padding:8px}.stage-info{padding:8px}.stage-name{font-size:9px}.stage-desc{font-size:8px}.stage-symbol{font-size:23px;right:30px}.stage-selected-info{padding:9px}.skin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.skin-card{padding:7px 6px}.dash-footer{align-items:stretch;flex-direction:column}.launch-btn{width:100%;min-width:0}.dash-footnote{text-align:center}.dash-panel{padding:11px}}
+
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <a class="brand" href="../../index.html" aria-label="Back to RRDDGames main games page">
+      <div class="brand-mark">R</div><div><div class="brand-name">RRDD<span>GAMES</span></div><div class="brand-sub">PLAY BEYOND THE ORDINARY</div></div>
+    </a>
+    <div class="top-right"><span class="top-tag">ARCADE SURVIVAL · ORIGINAL</span><button class="icon-btn" id="soundBtn" title="Toggle sound" aria-label="Toggle sound">♫</button><button class="icon-btn" id="pauseTop" title="Pause game" aria-label="Pause game">Ⅱ</button></div>
+  </header>
+  <section class="hero">
+    <div><div class="eyebrow">RRDDGAMES ORIGINAL / 04</div><h1>Survivor <em>Arena</em></h1><p class="hero-copy">The rift is opening. Hold your ground, collect energy, evolve your arsenal and survive the swarm. Your weapons fire automatically — your movement decides everything.</p></div>
+    <div class="hero-right"><span class="pill">⚡ AUTO-FIRE</span><span class="pill">◆ EVOLUTION UPGRADES</span><span class="pill">☄ BOSS WAVES</span></div>
+  </section>
+  <section class="dashboard" id="dashboard" aria-label="Survivor Arena command dashboard">
+    <div class="dash-heading">
+      <div><div class="dash-kicker">COMMAND BRIDGE / CAMPAIGN CONTROL</div><h2 class="dash-title">Choose your <em>mission</em></h2><p class="dash-subtitle">Pick an arena, customise your pilot and deploy. Clear each stage by defeating its final boss before the six-minute timer expires.</p></div>
+      <div class="pill">✦ YOUR PROGRESS SAVES AUTOMATICALLY</div>
+    </div>
+    <div class="career-strip">
+      <div class="career-stat"><span>Campaign clears</span><strong id="campaignProgress">0 / 4</strong></div>
+      <div class="career-stat"><span>Runs completed</span><strong id="runsStat">0</strong></div>
+      <div class="career-stat"><span>Personal best</span><strong id="bestStat">0</strong></div>
+    </div>
+    <div class="dash-columns">
+      <section class="dash-panel">
+        <div class="dash-panel-head"><div><div class="dash-panel-kicker">01 / CAMPAIGN MAP</div><h2>Stage selection</h2></div><div class="dash-panel-note">4 UNIQUE ARENAS<br>RISING DIFFICULTY</div></div>
+        <div class="stage-grid" id="stageGrid"></div>
+        <div class="stage-selected-info"><div><strong id="selectedStageName">Rift Outpost</strong><small id="selectedStageDetail">The first breach. Learn to move, collect shards and survive.</small></div><div class="selected-time" id="selectedStageTime">06:00</div></div>
+      </section>
+      <section class="dash-panel loadout-panel">
+        <div class="dash-panel-head"><div><div class="dash-panel-kicker">02 / PILOT GARAGE</div><h2>Choose your appearance</h2></div><div class="dash-panel-note">COSMETIC ONLY<br>NO STAT CHANGES</div></div>
+        <div class="pilot-showcase" id="pilotShowcase">
+          <div class="pilot-preview" id="pilotPreview"><div class="pilot-sprite"></div></div>
+          <div class="pilot-details"><div class="pilot-label">ACTIVE PILOT SKIN</div><div class="pilot-name" id="pilotName">Pulse</div><div class="pilot-description" id="pilotDescription">The original rift runner suit, tuned for the first breach.</div><div class="pilot-equipped" id="pilotEquipped">✓ CURRENTLY EQUIPPED</div></div>
+        </div>
+        <div class="skin-heading"><strong>APPEARANCE COLLECTION</strong><span id="skinCount">1 / 5 UNLOCKED</span></div>
+        <div class="skin-grid" id="skinGrid"></div>
+      </section>
+    </div>
+    <div class="dash-footer"><div class="dash-footnote"><strong>MISSION RULE:</strong> The Void Titan arrives at 05:30. Defeat it before 06:00 to clear the stage and unlock the next mission.</div><button class="launch-btn" id="launchBtn">▶ &nbsp; DEPLOY · STAGE 01</button></div>
+  </section>
+  <main class="game-panel" id="gamePanel">
+    <section class="hud" aria-label="Game status">
+      <div class="hud-card"><div class="hud-label">Survival time</div><div class="hud-value" id="timeValue">00:00</div></div>
+      <div class="hud-card"><div class="hud-label">Level</div><div class="hud-value" id="levelValue">01</div><div class="xp-track"><div class="xp-fill" id="xpFill"></div></div></div>
+      <div class="hud-card"><div class="hud-label">Eliminations</div><div class="hud-value" id="killsValue">0</div></div>
+      <div class="hud-card"><div class="hud-label">Vitality</div><div class="hud-value" id="hpValue">100<small> / 100</small></div><div class="health-wrap"><div class="health-fill" id="hpFill"></div></div></div>
+      <div class="hud-card"><div class="hud-label">Rift score</div><div class="hud-value" id="scoreValue">00000</div></div>
+    </section>
+    <div class="arena-wrap" id="arenaWrap">
+      <canvas id="arena" width="1000" height="630" aria-label="Survivor Arena battlefield"></canvas>
+      <div class="stage-chip" id="stageChip">STAGE 01 · RIFT OUTPOST</div>
+      <div class="arena-vignette"></div>
+      <div class="bossbar" id="bossBar"><div class="boss-name" id="bossName">RIFT BRUTE</div><div class="boss-track"><div class="boss-fill" id="bossFill"></div></div></div>
+      <div class="toast" id="toast">RIFT ACTIVITY INCREASING</div>
+      <div class="mobile-controls" id="joystick" aria-label="Movement joystick"><div class="stick-base"></div><div class="stick-knob" id="stickKnob"></div></div>
+      <button class="mobile-pause" id="mobilePause" aria-label="Pause">Ⅱ</button>
+
+      <section class="overlay" id="startOverlay">
+        <div class="modal">
+          <div class="modal-kicker">THE RIFT IS OPEN</div>
+          <h2 class="modal-title">Enter the <span class="accent">Arena</span></h2>
+          <p class="modal-copy">Face an ever-growing swarm of rift creatures. Move to dodge, let your blaster lock on automatically, and collect energy shards to level up. How long can you last?</p>
+          <div class="modal-actions"><button class="primary-btn" id="startBtn">▶ &nbsp; Start survival run</button></div>
+          <div class="start-tips"><span>WASD / ARROWS TO MOVE</span><span>AUTO-FIRE IS ON</span><span>SURVIVE FOR 6 MINUTES</span></div>
+        </div>
+      </section>
+
+      <section class="overlay hidden" id="pauseOverlay">
+        <div class="modal"><div class="pause-symbol">Ⅱ</div><div class="modal-kicker">TAKE A BREATHER</div><h2 class="modal-title">Game <span class="accent">Paused</span></h2><p class="modal-copy">The swarm is waiting. Ready when you are.</p><div class="modal-actions"><button class="primary-btn" id="resumeBtn">Resume</button><button class="secondary-btn" id="pauseRestartBtn">Restart run</button></div></div>
+      </section>
+
+      <section class="overlay hidden" id="upgradeOverlay">
+        <div class="modal"><div class="modal-kicker">ENERGY SURGE · LEVEL UP</div><h2 class="modal-title">Choose an <span class="accent">Upgrade</span></h2><p class="modal-copy">Your suit has absorbed enough energy. Choose one upgrade to improve your chances.</p><div class="upgrade-grid" id="upgradeGrid"></div></div>
+      </section>
+
+      <section class="overlay hidden" id="endOverlay">
+        <div class="modal"><div class="modal-kicker" id="endKicker">RUN COMPLETE</div><h2 class="modal-title" id="endTitle">You were <span class="accent">Overrun</span></h2><p class="modal-copy" id="endCopy">The rift creatures overwhelmed your shield. Every run makes you stronger.</p><div class="result-grid"><div class="result-stat"><strong id="endTime">00:00</strong><small>TIME SURVIVED</small></div><div class="result-stat"><strong id="endKills">0</strong><small>ELIMINATIONS</small></div><div class="result-stat"><strong id="endLevel">1</strong><small>FINAL LEVEL</small></div></div><div class="modal-actions"><button class="primary-btn" id="againBtn">↻ &nbsp; Try again</button><button class="secondary-btn" id="menuBtn">Main menu</button></div></div>
+      </section>
+    </div>
+    <div class="hud-bottom"><div class="hint"><strong>FIELD REPORT:</strong> Keep moving. Energy shards are pulled toward you when you get close. A Rift Brute appears every 90 seconds.</div><div class="bottom-actions"><button class="small-btn" id="restartBtn">↻ RESTART</button><button class="small-btn" id="pauseBtn">Ⅱ PAUSE</button></div></div>
+  </main>
+  <div class="controls-help"><div class="help-item"><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> or arrow keys · Move</div><div class="help-item"><span class="key">P</span> / <span class="key">ESC</span> · Pause</div><div class="help-item">Weapons target the nearest enemy automatically</div></div>
+  <footer class="footer"><span>RRDDGAMES · SURVIVOR ARENA · BUILD 02</span><span>PLAY BEYOND THE ORDINARY</span></footer>
+</div>
+<script>
+(() => {
+'use strict';
+const canvas = document.getElementById('arena');
+const ctx = canvas.getContext('2d');
+const $ = id => document.getElementById(id);
+const ui = {
+  time:$('timeValue'), level:$('levelValue'), kills:$('killsValue'), hp:$('hpValue'), hpFill:$('hpFill'), xpFill:$('xpFill'), score:$('scoreValue'),
+  start:$('startOverlay'), pause:$('pauseOverlay'), upgrade:$('upgradeOverlay'), end:$('endOverlay'), endKicker:$('endKicker'), endTitle:$('endTitle'), endCopy:$('endCopy'), boss:$('bossBar'), bossFill:$('bossFill'), bossName:$('bossName'),
+  toast:$('toast'), grid:$('upgradeGrid'), joystick:$('joystick'), knob:$('stickKnob')
+};
+const W=1000,H=630, RUN_LENGTH=360;
+let state='menu', lastFrame=0, elapsed=0, kills=0, score=0, bossesDefeated=0, nextBossAt=90, spawnClock=0, toastClock=0, cameraShake=0;
+let player, enemies=[], projectiles=[], gems=[], particles=[], floatingTexts=[], keys={}, virtualDir={x:0,y:0}, joystickPointer=null;
+let audioContext=null, soundOn=true, bestScore=0;
+try{bestScore=Number(localStorage.getItem('rrdd_survivor_best')||0);}catch(e){bestScore=0;}
+let rngSeed=1;
+const TAU=Math.PI*2;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rand=(a,b)=>a+Math.random()*(b-a);
+const dist2=(a,b)=>{const x=a.x-b.x,y=a.y-b.y;return x*x+y*y};
+const fmtTime=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+const upgradeDefs=[
+  {id:'rapid',icon:'⚡',name:'Overclock',desc:'Fire your energy bolts more frequently.',max:5},
+  {id:'power',icon:'✦',name:'Nova Charge',desc:'Increase each bolt’s damage.',max:5},
+  {id:'vitality',icon:'♥',name:'Reinforced Suit',desc:'Raise maximum vitality and restore some health.',max:5},
+  {id:'swift',icon:'➤',name:'Phase Runners',desc:'Move faster to slip through the swarm.',max:5},
+  {id:'magnet',icon:'◈',name:'Shard Magnet',desc:'Collect energy shards from farther away.',max:5},
+  {id:'pierce',icon:'➶',name:'Piercing Rounds',desc:'Bolts pass through additional enemies.',max:4},
+  {id:'orbit',icon:'✧',name:'Orbit Blades',desc:'Add a spinning blade that damages nearby enemies.',max:4},
+  {id:'regen',icon:'✚',name:'Nanite Repair',desc:'Slowly restore vitality during the run.',max:5}
+];
+const stageDefs=[
+  {id:1,name:'Rift Outpost',tag:'THE FIRST BREACH',symbol:'⌖',difficulty:'ROOKIE',desc:'A balanced training ground. Learn the rhythm of the swarm.',detail:'The first breach. Learn to move, collect shards and survive.',hpScale:1,speedScale:1,spawnScale:1,bg1:'#10263a',bg2:'#091725',bg3:'#07101c',grid:'#72d9ef12',accent:'#62e8ed'},
+  {id:2,name:'Ember Wastes',tag:'THE BURNING FRONT',symbol:'♨',difficulty:'VETERAN',desc:'Faster creatures and a relentless wave from the burning rift.',detail:'Scorching ground, faster enemies and heavier pressure.',hpScale:1.17,speedScale:1.08,spawnScale:.92,bg1:'#351c20',bg2:'#1e1119',bg3:'#110b15',grid:'#ff9a6017',accent:'#ff9d65'},
+  {id:3,name:'Cryo Vault',tag:'THE FROZEN LAB',symbol:'❄',difficulty:'EXPERT',desc:'Armoured enemies push through the cold. Keep your distance.',detail:'Armoured enemies, tight pressure and a frozen battlefield.',hpScale:1.34,speedScale:1.15,spawnScale:.84,bg1:'#122b43',bg2:'#0b1b30',bg3:'#07111f',grid:'#8adfff19',accent:'#8bdcff'},
+  {id:4,name:'Void Citadel',tag:'THE LAST FRONTIER',symbol:'✧',difficulty:'NIGHTMARE',desc:'The strongest rift entities gather for the final confrontation.',detail:'The ultimate trial. The swarm is stronger and the final boss is tougher.',hpScale:1.53,speedScale:1.2,spawnScale:.78,bg1:'#27183d',bg2:'#171128',bg3:'#0b0917',grid:'#bd94ff1b',accent:'#c29cff'}
+];
+const skinDefs=[
+  {id:'pulse',name:'Pulse',unlockAfter:0,unlockLabel:'STARTER',desc:'The original rift runner suit, tuned for the first breach.',main:'#267da6',dark:'#164361',core:'#73f2ee',glow:'#5ce7f4'},
+  {id:'ember',name:'Ember',unlockAfter:1,unlockLabel:'CLEAR STAGE 01',desc:'A heat-resistant orange suit earned in the Ember Wastes.',main:'#c75d35',dark:'#6d2c28',core:'#ffd28a',glow:'#ff9d65'},
+  {id:'frost',name:'Frost',unlockAfter:2,unlockLabel:'CLEAR STAGE 02',desc:'A cool blue armour finish from the Cryo Vault campaign.',main:'#397fbe',dark:'#1d3f70',core:'#c8f5ff',glow:'#8bdcff'},
+  {id:'shadow',name:'Shadow',unlockAfter:3,unlockLabel:'CLEAR STAGE 03',desc:'A dark violet finish for pilots who reach the Citadel.',main:'#7654b5',dark:'#38265f',core:'#e4d2ff',glow:'#c29cff'},
+  {id:'royal',name:'Royal',unlockAfter:4,unlockLabel:'CLEAR STAGE 04',desc:'A radiant gold-and-white suit for campaign champions.',main:'#bc963d',dark:'#65501f',core:'#fff0ac',glow:'#ffdc79'}
+];
+let selectedStageId=1, selectedSkinId='pulse', finalBossSpawned=false, finalBossDefeated=false;
+let profile={clearedStages:[],unlockedSkins:['pulse'],selectedSkin:'pulse',runs:0,wins:0,bestScores:{}};
+try{const saved=JSON.parse(localStorage.getItem('rrdd_survivor_profile')||'null');if(saved&&typeof saved==='object')profile={...profile,...saved};}catch(e){}
+profile.clearedStages=Array.isArray(profile.clearedStages)?profile.clearedStages:[];
+profile.unlockedSkins=Array.isArray(profile.unlockedSkins)?profile.unlockedSkins:['pulse'];
+profile.bestScores=profile.bestScores&&typeof profile.bestScores==='object'?profile.bestScores:{};
+selectedStageId=stageDefs.some(x=>x.id===Number(profile.selectedStageId)&&(x.id===1||profile.clearedStages.includes(x.id-1)))?Number(profile.selectedStageId):1;
+selectedSkinId=skinDefs.some(x=>x.id===profile.selectedSkin)?profile.selectedSkin:'pulse';
+function saveProfile(){try{profile.selectedSkin=selectedSkinId;profile.selectedStageId=selectedStageId;localStorage.setItem('rrdd_survivor_profile',JSON.stringify(profile));}catch(e){}}
+function getStage(){return stageDefs.find(x=>x.id===selectedStageId)||stageDefs[0];}
+function getSkin(){return skinDefs.find(x=>x.id===selectedSkinId)||skinDefs[0];}
+function isStageUnlocked(stage){return stage.id===1||profile.clearedStages.includes(stage.id-1);}
+function syncUnlocks(){const cleared=profile.clearedStages.length;for(const skin of skinDefs){if(cleared>=skin.unlockAfter&&!profile.unlockedSkins.includes(skin.id))profile.unlockedSkins.push(skin.id);}if(!profile.unlockedSkins.includes(selectedSkinId))selectedSkinId='pulse';saveProfile();}
+function renderDashboard(){
+  syncUnlocks();
+  const sg=$('stageGrid');sg.innerHTML='';
+  stageDefs.forEach(stage=>{
+    const unlocked=isStageUnlocked(stage),cleared=profile.clearedStages.includes(stage.id),selected=selectedStageId===stage.id;
+    const b=document.createElement('button');b.type='button';b.className=`stage-card${selected?' selected':''}`;b.disabled=!unlocked;
+    b.style.setProperty('--stage-a',stage.bg1);b.style.setProperty('--stage-b',stage.bg3);b.style.setProperty('--stage-accent',stage.accent);
+    b.innerHTML=`<div class="stage-art"><span class="stage-number">STAGE 0${stage.id}</span><span class="stage-symbol">${unlocked?stage.symbol:'🔒'}</span><span class="stage-art-label">${stage.tag}</span></div><div class="stage-info"><div class="stage-info-top"><span class="stage-name">${stage.name}</span><span class="stage-state ${cleared?'cleared':(!unlocked?'locked':'')} ">${cleared?'CLEARED':(!unlocked?'LOCKED':'READY')}</span></div><div class="stage-desc">${stage.desc}</div><div class="stage-difficulty">${stage.difficulty} · 06:00</div></div>`;
+    if(unlocked)b.addEventListener('click',()=>{selectedStageId=stage.id;saveProfile();renderDashboard();});
+    sg.appendChild(b);
+  });
+  const st=getStage();$('selectedStageName').textContent=`STAGE 0${st.id} · ${st.name}`;$('selectedStageDetail').textContent=st.detail;$('selectedStageTime').textContent='06:00';
+  const skinGrid=$('skinGrid');skinGrid.innerHTML='';
+  skinDefs.forEach(skin=>{
+    const unlocked=profile.unlockedSkins.includes(skin.id),selected=selectedSkinId===skin.id;
+    const b=document.createElement('button');b.type='button';b.className=`skin-card${selected?' selected':''}`;b.disabled=!unlocked;
+    b.style.setProperty('--skin-main',skin.main);b.style.setProperty('--skin-dark',skin.dark);b.style.setProperty('--skin-core',skin.core);b.style.setProperty('--skin-glow',skin.glow);
+    b.innerHTML=`<span class="skin-orb"></span><span class="skin-text"><strong>${skin.name}</strong><small>${unlocked?(selected?'EQUIPPED':'UNLOCKED'):skin.unlockLabel}</small></span>`;
+    if(unlocked)b.addEventListener('click',()=>{selectedSkinId=skin.id;saveProfile();renderDashboard();});
+    skinGrid.appendChild(b);
+  });
+  const skin=getSkin(),preview=$('pilotPreview');
+  preview.style.setProperty('--pilot-main',skin.main);preview.style.setProperty('--pilot-dark',skin.dark);preview.style.setProperty('--pilot-core',skin.core);preview.style.setProperty('--pilot-glow',skin.glow);
+  $('pilotName').textContent=skin.name;$('pilotDescription').textContent=skin.desc;$('pilotEquipped').textContent='✓ CURRENTLY EQUIPPED';
+  $('campaignProgress').textContent=`${profile.clearedStages.length} / 4`;$('runsStat').textContent=profile.runs;$('bestStat').textContent=String(bestScore).padStart(5,'0');
+  $('skinCount').textContent=`${profile.unlockedSkins.length} / ${skinDefs.length} UNLOCKED`;
+  $('launchBtn').textContent=`▶  DEPLOY · STAGE 0${st.id}`;
+}
+function freshPlayer(){return {x:0,y:0,r:18,hp:100,maxHp:100,speed:265,level:1,xp:0,xpNext:7,fireCooldown:.25,shotDelay:.57,damage:14,magnet:105,pierce:0,orbit:0,regen:0,invuln:0,facing:0,upgrades:{},orbitClock:0};}
+function resizeCanvas(){
+  const rect=canvas.getBoundingClientRect();
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=Math.max(1,Math.round(rect.width*dpr));
+  canvas.height=Math.max(1,Math.round(rect.height*dpr));
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+const ro=new ResizeObserver(resizeCanvas);ro.observe(canvas);window.addEventListener('resize',resizeCanvas);resizeCanvas();
+function beep(freq=500,duration=.07,type='sine',volume=.035){
+  if(!soundOn)return;
+  try{
+    audioContext ||= new (window.AudioContext||window.webkitAudioContext)();
+    if(audioContext.state==='suspended')audioContext.resume();
+    const o=audioContext.createOscillator(),g=audioContext.createGain();
+    o.type=type;o.frequency.setValueAtTime(freq,audioContext.currentTime);
+    g.gain.setValueAtTime(volume,audioContext.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+duration);
+    o.connect(g);g.connect(audioContext.destination);o.start();o.stop(audioContext.currentTime+duration);
+  }catch(e){}
+}
+function setOverlay(which){
+  for(const [name,el] of [['menu',ui.start],['pause',ui.pause],['upgrade',ui.upgrade],['end',ui.end]])el.classList.toggle('hidden',name!==which);
+}
+function resetRun(){
+  elapsed=0;kills=0;score=0;bossesDefeated=0;nextBossAt=90;spawnClock=.7;toastClock=0;cameraShake=0;finalBossSpawned=false;finalBossDefeated=false;
+  player=freshPlayer();enemies=[];projectiles=[];gems=[];particles=[];floatingTexts=[];
+  ui.boss.classList.remove('show');updateHud();
+}
+function startRun(){resetRun();profile.runs++;saveProfile();$('dashboard').style.display='none';$('gamePanel').classList.add('active');document.querySelector('.controls-help').classList.add('active');$('pauseTop').style.display='';$('stageChip').textContent=`STAGE 0${getStage().id} · ${getStage().name.toUpperCase()}`;state='running';setOverlay(null);beep(620,.12,'triangle');lastFrame=performance.now();}
+function toMenu(){state='menu';keys={};virtualDir={x:0,y:0};setOverlay(null);ui.boss.classList.remove('show');$('gamePanel').classList.remove('active');$('dashboard').style.display='';document.querySelector('.controls-help').classList.remove('active');$('pauseTop').style.display='none';renderDashboard();}
+function pauseGame(){if(state!=='running')return;state='paused';setOverlay('pause');}
+function resumeGame(){if(state!=='paused')return;state='running';setOverlay(null);lastFrame=performance.now();}
+function togglePause(){if(state==='running')pauseGame();else if(state==='paused')resumeGame();}
+function toast(message){ui.toast.textContent=message;ui.toast.classList.add('show');toastClock=2.2;}
+function updateHud(){
+  if(!player)return;
+  ui.time.textContent=fmtTime(elapsed);ui.level.textContent=String(player.level).padStart(2,'0');ui.kills.textContent=kills;
+  ui.hp.innerHTML=`${Math.ceil(player.hp)}<small> / ${player.maxHp}</small>`;
+  ui.hpFill.style.width=`${clamp(player.hp/player.maxHp*100,0,100)}%`;
+  ui.xpFill.style.width=`${clamp(player.xp/player.xpNext*100,0,100)}%`;
+  ui.score.textContent=String(Math.floor(score)).padStart(5,'0');
+}
+function updateScore(){score=kills*35+Math.floor(elapsed*4)+player.level*55+bossesDefeated*450;updateHud();}
+function addParticle(x,y,color,count=7,power=110){for(let i=0;i<count;i++){const a=rand(0,TAU),s=rand(power*.25,power);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.22,.55),max:.55,size:rand(1.5,4),color});}}
+function floatText(x,y,text,color='#aaf7ff'){floatingTexts.push({x,y,text,color,life:.8});}
+function spawnEnemy(type='grunt',x=null,y=null,finalBoss=false){
+  const a=rand(0,TAU),r=rand(570,790);
+  if(x===null){x=player.x+Math.cos(a)*r;y=player.y+Math.sin(a)*r;}
+  const stage=getStage(),scale=(1+Math.min(elapsed/240,1.1))*stage.hpScale;
+  const e={x,y,vx:0,vy:0,type,hitFlash:0,attackClock:0,orbitHit:0};
+  if(type==='runner'){Object.assign(e,{r:12,hp:18*scale,maxHp:18*scale,speed:(155+Math.min(elapsed*.08,35))*stage.speedScale,damage:8,color:'#ffb34f',xp:1,score:18});}
+  else if(type==='tank'){Object.assign(e,{r:24,hp:92*scale,maxHp:92*scale,speed:(43+Math.min(elapsed*.025,14))*stage.speedScale,damage:18,color:'#a77dff',xp:3,score:65});}
+  else if(type==='boss'){
+    const hp=finalBoss?(1320+stage.id*155)*stage.hpScale:(900+elapsed*2.5)*stage.hpScale;
+    Object.assign(e,{r:finalBoss?51:43,hp,maxHp:hp,speed:(finalBoss?73:58+Math.min(elapsed*.03,18))*stage.speedScale,damage:finalBoss?34:25,color:finalBoss?'#ed68ff':'#ff537d',xp:finalBoss?22:14,score:finalBoss?1800:700,boss:true,finalBoss});
+    if(!finalBoss)toast('⚠ RIFT BRUTE ENTERED THE ARENA');cameraShake=finalBoss?13:9;
+  }
+  else{Object.assign(e,{r:16,hp:34*scale,maxHp:34*scale,speed:(78+Math.min(elapsed*.1,42))*stage.speedScale,damage:10,color:'#ff647b',xp:1,score:25});}
+  enemies.push(e);return e;
+}
+function spawnBoss(final=false){const boss=spawnEnemy('boss',null,null,final);ui.boss.classList.add('show');ui.bossName.textContent=final?'VOID TITAN · FINAL BOSS':'RIFT BRUTE · ELITE';updateBossHud();if(final){toast('☄ FINAL BOSS · DEFEAT IT BEFORE 06:00');beep(145,.3,'sawtooth',.05);}}
+function updateBossHud(){const b=enemies.find(e=>e.finalBoss)||enemies.find(e=>e.boss);if(!b){ui.boss.classList.remove('show');return;}ui.boss.classList.add('show');ui.bossName.textContent=b.finalBoss?'VOID TITAN · FINAL BOSS':'RIFT BRUTE · ELITE';ui.bossFill.style.width=`${clamp(b.hp/b.maxHp*100,0,100)}%`;}
+function nearestEnemy(maxRange=760){const final=enemies.find(e=>e.finalBoss);if(final&&dist2(player,final)<maxRange*maxRange)return final;let target=null,best=maxRange*maxRange;for(const e of enemies){const d=dist2(player,e);if(d<best){best=d;target=e;}}return target;}
+function fireAtTarget(){const target=nearestEnemy();if(!target)return;
+  const dx=target.x-player.x,dy=target.y-player.y,d=Math.hypot(dx,dy)||1;const vx=dx/d,vy=dy/d;
+  player.facing=Math.atan2(dy,dx);
+  projectiles.push({x:player.x+vx*21,y:player.y+vy*21,vx:vx*610,vy:vy*610,r:5.5,damage:player.damage,remaining:1+player.pierce,life:1.5,hitIds:new Set()});
+  addParticle(player.x+vx*18,player.y+vy*18,'#6cf4ff',3,50);beep(780,.035,'triangle',.012);
+}
+function gainXp(value){player.xp+=value;while(player.xp>=player.xpNext){player.xp-=player.xpNext;player.level++;player.xpNext=Math.floor(7+player.level*3.4);openUpgrade();break;}updateHud();}
+function openUpgrade(){state='upgrade';setOverlay('upgrade');beep(880,.16,'sine',.045);const available=upgradeDefs.filter(u=>(player.upgrades[u.id]||0)<u.max);
+  const shuffled=[...available].sort(()=>Math.random()-.5).slice(0,3);
+  ui.grid.innerHTML='';
+  shuffled.forEach(u=>{const level=(player.upgrades[u.id]||0)+1;const btn=document.createElement('button');btn.className='upgrade-card';btn.innerHTML=`<div class="upgrade-icon">${u.icon}</div><div><div class="upgrade-name">${u.name}</div><div class="upgrade-level">LEVEL ${level} / ${u.max}</div></div><div class="upgrade-desc">${u.desc}</div>`;btn.addEventListener('click',()=>chooseUpgrade(u.id));ui.grid.appendChild(btn);});
+  if(!shuffled.length){const btn=document.createElement('button');btn.className='upgrade-card';btn.innerHTML='<div class="upgrade-icon">✦</div><div class="upgrade-name">Energy Surge</div><div class="upgrade-desc">Restore 35 vitality.</div>';btn.addEventListener('click',()=>{player.hp=Math.min(player.maxHp,player.hp+35);finishUpgrade();});ui.grid.appendChild(btn);}
+}
+function chooseUpgrade(id){
+  player.upgrades[id]=(player.upgrades[id]||0)+1;const n=player.upgrades[id];
+  switch(id){
+    case'rapid':player.shotDelay=Math.max(.19,.57-n*.075);break;
+    case'power':player.damage+=4.5;break;
+    case'vitality':player.maxHp+=22;player.hp=Math.min(player.maxHp,player.hp+36);break;
+    case'swift':player.speed+=22;break;
+    case'magnet':player.magnet+=70;break;
+    case'pierce':player.pierce+=1;break;
+    case'orbit':player.orbit+=1;break;
+    case'regen':player.regen+=.55;break;
+  }
+  floatText(player.x,player.y-40,`${upgradeDefs.find(u=>u.id===id).name} +1`,'#91ffda');finishUpgrade();
+}
+function finishUpgrade(){state='running';setOverlay(null);updateHud();lastFrame=performance.now();}
+function killEnemy(index){const e=enemies[index];if(!e)return;kills++;score+=e.score;addParticle(e.x,e.y,e.color,e.boss?34:12,e.boss?230:145);floatText(e.x,e.y-16,e.boss?'ELITE DOWN':`+${e.score}`,e.boss?'#ffd58a':'#b7faff');
+  const count=e.boss?14:(e.xp>=3?4:1);for(let i=0;i<count;i++)gems.push({x:e.x+rand(-18,18),y:e.y+rand(-18,18),value:e.boss?1:(e.xp>=3?1:1),r:5,phase:rand(0,TAU)});
+  if(e.boss){bossesDefeated++;score+=e.finalBoss?1800:700;toast(e.finalBoss?'VOID TITAN ELIMINATED · STAGE CLEARED':'ELITE ELIMINATED · ENERGY CACHE DROPPED');cameraShake=12;beep(e.finalBoss?980:180,.25,e.finalBoss?'triangle':'sawtooth',.04);}
+  enemies.splice(index,1);updateBossHud();
+  if(e.finalBoss){finalBossDefeated=true;finishRun(true,'boss');}
+}
+function damageEnemy(e,amount){e.hp-=amount;e.hitFlash=.09;if(e.hp<=0){const i=enemies.indexOf(e);if(i>=0)killEnemy(i);}}
+function update(dt){
+  elapsed+=dt;
+  if(elapsed>=RUN_LENGTH){elapsed=RUN_LENGTH;updateHud();finishRun(false,'timeout');return;}
+  const dx=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0)+virtualDir.x;
+  const dy=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0)+virtualDir.y;
+  const mag=Math.hypot(dx,dy)||1;const mx=dx/mag,my=dy/mag;
+  player.x+=mx*player.speed*dt;player.y+=my*player.speed*dt;
+  if(Math.abs(dx)+Math.abs(dy)>.05)player.facing=Math.atan2(my,mx);
+  player.invuln=Math.max(0,player.invuln-dt);player.fireCooldown-=dt;
+  if(player.regen>0&&player.hp<player.maxHp)player.hp=Math.min(player.maxHp,player.hp+player.regen*dt);
+  if(player.fireCooldown<=0){fireAtTarget();player.fireCooldown=player.shotDelay;}
+  if(!finalBossSpawned&&elapsed>=RUN_LENGTH-30){finalBossSpawned=true;nextBossAt=Infinity;spawnBoss(true);}
+  else if(elapsed>=nextBossAt){spawnBoss(false);nextBossAt+=90;}
+  const interval=Math.max(.25,(1.16-elapsed*.0021)*getStage().spawnScale);spawnClock-=dt;
+  if(spawnClock<=0){const count=elapsed>210?2:1;if(enemies.length<140){for(let i=0;i<count&&enemies.length<140;i++){let type='grunt';const roll=Math.random();if(elapsed>35&&roll<.20)type='runner';if(elapsed>85&&roll>.77)type='tank';spawnEnemy(type);}}spawnClock=interval;}
+  for(let i=projectiles.length-1;i>=0;i--){const p=projectiles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;let remove=p.life<=0;
+    if(!remove){for(let j=enemies.length-1;j>=0;j--){const e=enemies[j];if(p.hitIds.has(e))continue;const rr=p.r+e.r;if(dist2(p,e)<rr*rr){p.hitIds.add(e);damageEnemy(e,p.damage);addParticle(p.x,p.y,'#7df5ff',4,65);p.remaining--;if(p.remaining<=0){remove=true;break;}}}}
+    if(remove)projectiles.splice(i,1);
+  }
+  for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];e.hitFlash=Math.max(0,e.hitFlash-dt);const dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy)||1;e.vx=dx/d*e.speed;e.vy=dy/d*e.speed;e.x+=e.vx*dt;e.y+=e.vy*dt;
+    const rr=e.r+player.r-2;if(d<rr&&player.invuln<=0){player.hp-=e.damage;player.invuln=.68;cameraShake=5;addParticle(player.x,player.y,'#ff6d83',12,130);beep(130,.11,'sawtooth',.04);if(player.hp<=0){player.hp=0;finishRun(false);return;}}
+  }
+  if(player.orbit>0){player.orbitClock+=dt;const bladeCount=player.orbit;for(let b=0;b<bladeCount;b++){const a=elapsed*2.5+b/ bladeCount*TAU;const bx=player.x+Math.cos(a)*62,by=player.y+Math.sin(a)*62;for(const e of enemies){if(dist2({x:bx,y:by},e)<(e.r+11)*(e.r+11)&&elapsed-e.orbitHit>.28){e.orbitHit=elapsed;damageEnemy(e,9+player.orbit*2);addParticle(bx,by,'#c6a4ff',3,70);}}}}
+  for(let i=gems.length-1;i>=0;i--){const g=gems[i];const d=Math.sqrt(dist2(g,player));g.phase+=dt*4;if(d<player.magnet){const pull=clamp((player.magnet-d)/player.magnet,0,1);const speed=220+pull*460;g.x+=(player.x-g.x)/Math.max(d,1)*speed*dt;g.y+=(player.y-g.y)/Math.max(d,1)*speed*dt;}if(d<player.r+g.r+4){gainXp(g.value);addParticle(g.x,g.y,'#5de9ff',5,75);beep(980,.045,'sine',.015);gems.splice(i,1);}}
+  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.pow(.08,dt);p.vy*=Math.pow(.08,dt);p.life-=dt;if(p.life<=0)particles.splice(i,1);}
+  for(let i=floatingTexts.length-1;i>=0;i--){const t=floatingTexts[i];t.y-=25*dt;t.life-=dt;if(t.life<=0)floatingTexts.splice(i,1);}
+  if(toastClock>0){toastClock-=dt;if(toastClock<=0)ui.toast.classList.remove('show');}
+  cameraShake=Math.max(0,cameraShake-dt*22);updateBossHud();updateScore();
+}
+function finishRun(victory,reason='defeat'){
+  if(state==='ended')return;state='ended';setOverlay('end');
+  const stage=getStage();let rewardText='';
+  if(victory){
+    const firstClear=!profile.clearedStages.includes(stage.id);if(firstClear){profile.clearedStages.push(stage.id);profile.clearedStages.sort((a,b)=>a-b);}
+    profile.wins++;if(firstClear){syncUnlocks();const next=stageDefs.find(x=>x.id===stage.id+1);const newly=skinDefs.find(x=>x.unlockAfter===profile.clearedStages.length);rewardText=next?` Stage 0${next.id} · ${next.name} is now unlocked.`:' Campaign complete! You conquered every arena.';if(newly&&profile.unlockedSkins.includes(newly.id))rewardText+=` Appearance unlocked: ${newly.name}.`;}
+    ui.endKicker.textContent=`STAGE 0${stage.id} · CLEAR`;ui.endTitle.innerHTML='Rift <span class="accent">Secured</span>';ui.endCopy.textContent=`The Void Titan has fallen. You cleared ${stage.name}.${rewardText}`;
+  }else{
+    ui.endKicker.textContent=reason==='timeout'?'TIME EXPIRED · FINAL BOSS REMAINS':'RUN COMPLETE';ui.endTitle.innerHTML=reason==='timeout'?'The Titan <span class="accent">Remains</span>':'You were <span class="accent">Overrun</span>';
+    ui.endCopy.textContent=reason==='timeout'?'Six minutes are up, but the Void Titan is still standing. The stage is not cleared yet — improve your upgrades and try again.':'The rift creatures overwhelmed your shield. Every run makes you stronger — adjust your build and try again.';
+  }
+  $('endTime').textContent=fmtTime(elapsed);$('endKills').textContent=kills;$('endLevel').textContent=player.level;
+  bestScore=Math.max(bestScore,Math.floor(score));profile.bestScores[stage.id]=Math.max(Number(profile.bestScores[stage.id]||0),Math.floor(score));
+  try{localStorage.setItem('rrdd_survivor_best',String(bestScore));}catch(e){}saveProfile();renderDashboard();
+  $('againBtn').textContent='↻  RETRY STAGE';
+  beep(victory?950:100,.35,victory?'triangle':'sawtooth',.04);
+}
+function drawBackground(w,h,cx,cy){
+  const st=getStage();const g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,st.bg1);g.addColorStop(.55,st.bg2);g.addColorStop(1,st.bg3);ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  const spacing=52,ox=((cx%spacing)+spacing)%spacing,oy=((cy%spacing)+spacing)%spacing;
+  ctx.strokeStyle=st.grid;ctx.lineWidth=1;ctx.beginPath();for(let x=-ox;x<w;x+=spacing){ctx.moveTo(x,0);ctx.lineTo(x,h);}for(let y=-oy;y<h;y+=spacing){ctx.moveTo(0,y);ctx.lineTo(w,y);}ctx.stroke();
+  const left=Math.floor((cx-w/2)/spacing)-1,top=Math.floor((cy-h/2)/spacing)-1;
+  for(let ix=left;ix<left+Math.ceil(w/spacing)+3;ix++)for(let iy=top;iy<top+Math.ceil(h/spacing)+3;iy++){const n=Math.abs(Math.sin(ix*127.1+iy*311.7)*43758.5453)%1;if(n>.92){const sx=ix*spacing-cx+w/2,sy=iy*spacing-cy+h/2;ctx.fillStyle='#9feeff20';ctx.beginPath();ctx.arc(sx,sy,n*2.2,0,TAU);ctx.fill();}}
+  const vg=ctx.createRadialGradient(w*.5,h*.48,10,w*.5,h*.48,Math.max(w,h)*.68);vg.addColorStop(0,'#16334a08');vg.addColorStop(1,'#020711a8');ctx.fillStyle=vg;ctx.fillRect(0,0,w,h);
+}
+function worldToScreen(x,y,cx,cy,w,h){return{x:x-cx+w/2,y:y-cy+h/2};}
+function drawGem(g,cx,cy,w,h){const p=worldToScreen(g.x,g.y,cx,cy,w,h);if(p.x<-30||p.x>w+30||p.y<-30||p.y>h+30)return;const pulse=1+Math.sin(g.phase)*.12;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.PI/4);ctx.scale(pulse,pulse);ctx.shadowBlur=13;ctx.shadowColor='#55eaff';ctx.fillStyle='#58e9ff';ctx.fillRect(-5,-5,10,10);ctx.fillStyle='#d5ffff';ctx.fillRect(-2,-2,4,4);ctx.restore();}
+function drawEnemy(e,cx,cy,w,h){const p=worldToScreen(e.x,e.y,cx,cy,w,h);if(p.x<-80||p.x>w+80||p.y<-80||p.y>h+80)return;ctx.save();ctx.translate(p.x,p.y);ctx.shadowBlur=e.boss?28:15;ctx.shadowColor=e.color;ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(4,e.r*.72,e.r*.9,e.r*.36,0,0,TAU);ctx.fill();ctx.shadowBlur=e.boss?25:12;
+  if(e.type==='runner'){ctx.rotate(Math.PI/4);ctx.fillStyle=e.hitFlash?'#fff':e.color;ctx.fillRect(-e.r*.72,-e.r*.72,e.r*1.44,e.r*1.44);ctx.fillStyle='#fff2';ctx.fillRect(-4,-e.r*.6,5,e.r*1.2);}
+  else if(e.type==='tank'){ctx.rotate(Math.PI/8);ctx.fillStyle=e.hitFlash?'#fff':e.color;ctx.beginPath();for(let i=0;i<8;i++){const a=i*TAU/8;ctx.lineTo(Math.cos(a)*e.r,Math.sin(a)*e.r);}ctx.closePath();ctx.fill();ctx.fillStyle='#d8c4ff55';ctx.beginPath();ctx.arc(0,0,e.r*.55,0,TAU);ctx.fill();}
+  else if(e.boss){ctx.rotate(elapsed*(e.finalBoss?.26:.15));ctx.fillStyle=e.hitFlash?'#fff':e.color;ctx.beginPath();for(let i=0;i<16;i++){const a=i*TAU/16,r=i%2===0?e.r:e.r*.78;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);}ctx.closePath();ctx.fill();ctx.fillStyle='#561c48';ctx.beginPath();ctx.arc(0,0,e.r*.55,0,TAU);ctx.fill();ctx.fillStyle='#fff0a9';for(const x of [-13,13]){ctx.beginPath();ctx.ellipse(x,-3,5,8,0,0,TAU);ctx.fill();}ctx.fillStyle='#28102a';ctx.beginPath();ctx.arc(0,15,10,0,Math.PI);ctx.fill();}
+  else{ctx.fillStyle=e.hitFlash?'#fff':e.color;ctx.beginPath();ctx.arc(0,0,e.r,0,TAU);ctx.fill();ctx.fillStyle='#ffb5c3';ctx.beginPath();ctx.arc(-5,-4,4,0,TAU);ctx.arc(6,-4,4,0,TAU);ctx.fill();ctx.fillStyle='#481b36';ctx.beginPath();ctx.arc(-5,-4,1.6,0,TAU);ctx.arc(6,-4,1.6,0,TAU);ctx.fill();}
+  ctx.shadowBlur=0;
+  if(e.hp<e.maxHp||e.boss){const bw=e.boss?66:34;ctx.fillStyle='#180f20';ctx.fillRect(-bw/2,-e.r-10,bw,4);ctx.fillStyle=e.boss?'#ff6b88':'#8cffc9';ctx.fillRect(-bw/2,-e.r-10,bw*clamp(e.hp/e.maxHp,0,1),4);}
+  ctx.restore();}
+function drawPlayer(cx,cy,w,h){const p=worldToScreen(player.x,player.y,cx,cy,w,h),skin=getSkin();ctx.save();ctx.translate(p.x,p.y);if(player.invuln>0&&Math.floor(player.invuln*18)%2===0)ctx.globalAlpha=.42;
+  ctx.shadowBlur=22;ctx.shadowColor=skin.glow;ctx.fillStyle='#0009';ctx.beginPath();ctx.ellipse(2,13,19,10,0,0,TAU);ctx.fill();
+  if(player.orbit>0){for(let i=0;i<player.orbit;i++){const a=elapsed*2.5+i/player.orbit*TAU;const bx=Math.cos(a)*62,by=Math.sin(a)*62;ctx.save();ctx.translate(bx,by);ctx.rotate(a+Math.PI/4);ctx.shadowBlur=18;ctx.shadowColor='#c6a4ff';ctx.fillStyle='#d6c0ff';ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(8,7);ctx.lineTo(0,3);ctx.lineTo(-8,7);ctx.closePath();ctx.fill();ctx.restore();}}
+  ctx.shadowBlur=16;ctx.shadowColor=skin.glow;ctx.rotate(player.facing);
+  ctx.fillStyle=skin.dark;ctx.beginPath();ctx.roundRect(-15,-15,30,30,9);ctx.fill();
+  ctx.fillStyle=skin.main;ctx.beginPath();ctx.roundRect(-11,-12,22,24,7);ctx.fill();
+  ctx.fillStyle=skin.core;ctx.beginPath();ctx.roundRect(-6,-8,14,12,5);ctx.fill();
+  ctx.fillStyle=skin.dark;ctx.beginPath();ctx.roundRect(8,-5,17,10,4);ctx.fill();
+  ctx.fillStyle='#eaffff';ctx.beginPath();ctx.arc(-7,-5,2,0,TAU);ctx.fill();
+  ctx.restore();
+  if(player.invuln>0){ctx.strokeStyle='#ff8b9c88';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,27,0,TAU);ctx.stroke();}
+}
+function drawProjectiles(cx,cy,w,h){for(const b of projectiles){const p=worldToScreen(b.x,b.y,cx,cy,w,h);ctx.save();ctx.shadowBlur=18;ctx.shadowColor='#65edff';ctx.fillStyle='#a9fbff';ctx.beginPath();ctx.arc(p.x,p.y,b.r,0,TAU);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x-1.5,p.y-1.5,2,0,TAU);ctx.fill();ctx.restore();}}
+function drawFx(cx,cy,w,h){for(const p of particles){const s=worldToScreen(p.x,p.y,cx,cy,w,h);ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(s.x,s.y,p.size,0,TAU);ctx.fill();}ctx.globalAlpha=1;for(const t of floatingTexts){const s=worldToScreen(t.x,t.y,cx,cy,w,h);ctx.globalAlpha=clamp(t.life/.8,0,1);ctx.font='900 11px Inter';ctx.textAlign='center';ctx.fillStyle=t.color;ctx.shadowBlur=9;ctx.shadowColor='#000';ctx.fillText(t.text,s.x,s.y);}ctx.globalAlpha=1;ctx.shadowBlur=0;}
+function render(){const dpr=Math.min(window.devicePixelRatio||1,2),rect=canvas.getBoundingClientRect(),w=rect.width,h=rect.height;if(!w||!h)return;ctx.setTransform(dpr,0,0,dpr,0,0);let cx=player?player.x:0,cy=player?player.y:0;
+  const shake=cameraShake>0?rand(-cameraShake,cameraShake):0;cx-=shake;cy+=shake;
+  drawBackground(w,h,cx,cy);
+  for(const g of gems)drawGem(g,cx,cy,w,h);
+  for(const e of enemies)drawEnemy(e,cx,cy,w,h);
+  drawProjectiles(cx,cy,w,h);
+  if(player)drawPlayer(cx,cy,w,h);
+  drawFx(cx,cy,w,h);
+  if(state==='menu'){ctx.fillStyle='#7befff';ctx.globalAlpha=.65;ctx.font='800 10px Inter';ctx.textAlign='center';ctx.fillText('MOVE TO SURVIVE  /  COLLECT SHARDS  /  EVOLVE',w/2,h-22);ctx.globalAlpha=1;}
+}
+function frame(now){const dt=Math.min((now-lastFrame)/1000,.04)||0;lastFrame=now;if(state==='running')update(dt);render();requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+
+// Keyboard controls
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys[k]=true;if((k==='p'||k==='escape')&&!e.repeat)togglePause();});
+window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+window.addEventListener('blur',()=>{keys={};if(state==='running')pauseGame();});
+// Virtual joystick for touch devices
+function updateStick(e){const r=ui.joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=r.width*.34,d=Math.hypot(dx,dy)||1;if(d>max){dx=dx/d*max;dy=dy/d*max;}virtualDir={x:dx/max,y:dy/max};ui.knob.style.transform=`translate(${dx}px,${dy}px)`;}
+ui.joystick.addEventListener('pointerdown',e=>{if(state!=='running')return;joystickPointer=e.pointerId;ui.joystick.setPointerCapture(e.pointerId);updateStick(e);});
+ui.joystick.addEventListener('pointermove',e=>{if(e.pointerId===joystickPointer)updateStick(e);});
+function releaseStick(e){if(e.pointerId!==joystickPointer)return;joystickPointer=null;virtualDir={x:0,y:0};ui.knob.style.transform='translate(0,0)';}
+ui.joystick.addEventListener('pointerup',releaseStick);ui.joystick.addEventListener('pointercancel',releaseStick);ui.joystick.addEventListener('lostpointercapture',()=>{joystickPointer=null;virtualDir={x:0,y:0};ui.knob.style.transform='translate(0,0)';});
+
+$('startBtn').addEventListener('click',startRun);$('launchBtn').addEventListener('click',startRun);$('resumeBtn').addEventListener('click',resumeGame);$('pauseRestartBtn').addEventListener('click',startRun);$('againBtn').addEventListener('click',startRun);$('restartBtn').addEventListener('click',()=>{if(state!=='menu')startRun();});$('pauseBtn').addEventListener('click',togglePause);$('pauseTop').addEventListener('click',togglePause);$('mobilePause').addEventListener('click',togglePause);$('menuBtn').addEventListener('click',toMenu);
+$('soundBtn').addEventListener('click',()=>{soundOn=!soundOn;$('soundBtn').textContent=soundOn?'♫':'♪';$('soundBtn').style.color=soundOn?'#f4f8ff':'#8294ab';if(soundOn)beep(650,.08);});
+// Initial command dashboard
+resetRun();state='menu';setOverlay(null);$('gamePanel').classList.remove('active');$('pauseTop').style.display='none';document.querySelector('.controls-help').classList.remove('active');renderDashboard();
+})();
+</script>
+</body>
+</html>
