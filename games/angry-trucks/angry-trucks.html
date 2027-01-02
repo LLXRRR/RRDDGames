@@ -151,7 +151,7 @@
       <h1>Angry Trucks</h1>
       <p class="subtitle">Pull left and slightly up to launch. Knock every hunter off the lookout.</p>
     </div>
-    <div class="header-tag">20 LEVELS • V1.4</div>
+    <div class="header-tag">20 LEVELS • V1.4.1</div>
   </header>
 
   <main class="game-shell">
@@ -834,7 +834,7 @@ THE SOFTWARE.*/
   function paintIcon(el,i){
     const icon=document.createElement('canvas');icon.width=144;icon.height=96;
     const c=icon.getContext('2d');c.scale(2,2);
-    drawTruck({position:{x:36,y:48},angle:0,model:i},c);
+    drawTruck({position:{x:36,y:26},angle:0,model:i},c);
     el.prepend(icon);
   }
   function refreshFleet(){

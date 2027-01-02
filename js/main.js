@@ -7,7 +7,7 @@ const games = [
   { name: "Warehouse Master", category: "Puzzle", icon: "📦", a: "#8a653d", b: "#1a243b", glow: "rgba(255,190,100,.28)", path: "#" },
   { name: "Mini Racer", category: "Sports", icon: "🏎️", a: "#a13d51", b: "#18213b", glow: "rgba(255,91,123,.3)", path: "#" },
   { name: "Street Basketball", category: "Sports", icon: "🏀", a: "#9b5a26", b: "#1b2338", glow: "rgba(255,170,75,.3)", path: "games/street-basketball/street-basketball.html" },
-  { name: "Penalty Champion", category: "Sports", icon: "⚽", a: "#27785e", b: "#13233b", glow: "rgba(84,255,184,.25)", path: "#" },
+  { name: "Penalty Champion", category: "Sports", icon: "⚽", a: "#27785e", b: "#13233b", glow: "rgba(84,255,184,.25)", path: "games/penalty-champion/penalty-champion.html" },
   { name: "Pixel Quest", category: "Adventure", icon: "🗡️", a: "#4e4d9b", b: "#101a35", glow: "rgba(135,135,255,.32)", path: "#" },
   { name: "Dungeon Explorer", category: "Adventure", icon: "🛡️", a: "#70523e", b: "#151e34", glow: "rgba(255,174,105,.28)", path: "#" },
   { name: "Physics Playground", category: "Simulation", icon: "⚛️", a: "#087b9a", b: "#111d39", glow: "rgba(40,220,255,.32)", path: "#" },
