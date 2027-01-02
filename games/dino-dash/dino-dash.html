@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Dino Dash V9 | RRDDGames</title>
+<!doctype html><html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Dino Dash V14 | RRDDGames</title>
 <style>
 canvas,button{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent} #action{touch-action:none}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 35%,#192644,transparent 74%),#070c19;color:#f1fcff;font: bold 13px Menlo,Consolas,monospace;min-height:100svh;display:grid;place-items:center}
@@ -59,7 +59,7 @@ header b{margin-right:auto}
 <main><header><a id="home" href="../../index.html" aria-label="Back to main games"><span aria-hidden="true">←</span> Games</a><b>RRDD<span>Games</span></b><nav><button id=skins><span id=swatch></span>Skins</button><button id=music aria-pressed=true>♫ Music ON</button><button id=sfx aria-pressed=true>◖)) SFX ON</button></nav></header>
 <article><canvas width=480 height=200 aria-label="Dino Dash. Tap to run and jump."></canvas>
 <footer><section><strong>BEST</strong><output id=best></output><strong>SCORE</strong><output id=points></output></section><nav><button id=action>▶ START</button><button id=pause disabled>Ⅱ PAUSE</button><button id=restart>↻ RESTART</button></nav></footer></article>
-<p><kbd>Space</kbd> <kbd>↑</kbd> <kbd>W</kbd> or tap to jump &nbsp; • &nbsp; <kbd>P</kbd> to pause</p></main>
+<p><kbd>Space</kbd> <kbd>↑</kbd> <kbd>W</kbd> or tap · Hold for longer jumps · <kbd>P</kbd> to pause</p></main>
 <dialog id=picker aria-labelledby=choose><h2 id=choose>Choose your dino</h2><div id=choices></div><button id=close>Close</button></dialog>
 <script>
 const $=s=>document.querySelector(s),canvas=$('canvas');let c=canvas.getContext('2d')
@@ -98,28 +98,75 @@ function hud(){
  $('#points').value=String(Math.floor(score)).padStart(5,'0')
  $('#best').value=String(record).padStart(5,'0')
 }
+// Ease into a longer arc, spreading the extra time over ascent and descent.
+let releaseAge=0
+function arcTime(age,release){
+ const phase=baseArcTime(age,release)
+ // Cross the crest faster, merging smoothly back into the original arc
+ // before landing. Leave tap jumps untouched.
+ const delta=phase-380/1408
+ const window=Math.max(0,1-(delta/.155)**2)
+ const amount=Math.min(1,Math.max(0,(Math.min(age,release)-.12)/.14))
+ const blend=amount*amount*(3-2*amount)
+ return phase+.42*blend*delta*window**3
+}
+function baseArcTime(age,release){
+ const held=Math.min(age,release,.54)
+ const t=Math.max(0,held-.10)
+ const ramp=.16, stretch=.22/(.72-.10-ramp/2)
+ const rate=1-stretch*Math.min(1,t/ramp)
+ const elapsed=held-stretch*(t<ramp?t*t/(2*ramp):t-ramp/2)
+ if(age<=held)return elapsed
+ // Match the current speed at release and ease into the remaining flight.
+ const duration=.50+.5*t-held
+ const u=(age-held)/duration
+ const average=(.50-elapsed)/duration
+ return elapsed+(age-held)*(average+(rate-average)*(1-Math.min(1,u))**2)
+}
+let jumpAge=0,heldBy=null,queuedBy=null
+function releaseJump(id){
+ if(heldBy===id)heldBy=null
+ if(queuedBy===id)queuedBy=null
+}
+function cancelHold(){heldBy=queuedBy=null;buffer=0}
 function state(m){
+ if(m!=='run')cancelHold()
  mode=m;sync();$('#pause').disabled=['ready','end'].includes(m)
  $('#pause').textContent=m==='pause'?'▶ RESUME':'Ⅱ PAUSE'
  $('#action').textContent={ready:'▶ START',run:'↑ JUMP',pause:'▶ RESUME',end:'▶ RETRY'}[m]
 }
 function start(){
+ cancelHold()
  unlock();if(track){track.stop();track=null}offset=0;score=dist=y=v=shake=buffer=0;dust=[];delay=.155;hazards=[];addGroup(false,315,1);nextBird=false;remaining=5;hud();state('run')
 }
-function jump(){
+function jump(id=null){
  if(mode==='pause')return state('run')
  if(mode!=='run')return start()
- if(y===0){v=285;buffer=0;play(1,.32);burst(6)}else if(v<0)buffer=.125
+ if(y===0&&v===0){
+  heldBy=id;queuedBy=null;jumpAge=releaseAge=0
+  v=380;buffer=0;play(1,.32);burst(6)
+ }else if(v<0&&buffer<=0){buffer=.125;queuedBy=id}
 }
 function pauseGame(){if(mode==='pause'||mode==='run')state(mode==='run'?'pause':'run')}
-$('#pause').onclick=pauseGame;$('#action').onclick=jump;$('#restart').onclick=start
-canvas.onpointerdown=e=>{e.preventDefault();jump()}
+$('#pause').onclick=pauseGame;$('#restart').onclick=start
+for(const el of [canvas,$('#action')]){
+ el.onpointerdown=e=>{
+  if(e.button!==0||!e.isPrimary)return
+  e.preventDefault()
+  el.setPointerCapture(e.pointerId)
+  jump(e.pointerId)
+ }
+ el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>releaseJump(e.pointerId)
+ el.oncontextmenu=e=>e.preventDefault()
+}
+$('#action').onclick=e=>{if(e.detail===0)jump()}
 onkeydown=e=>{
  if($('#picker').open)return
- if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();if(!e.repeat)jump()}
- if(e.repeat)return
- if(e.code==='KeyP')pauseGame()
+ if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();if(!e.repeat)jump(e.code)}
+ if(!e.repeat&&e.code==='KeyP')pauseGame()
 }
+onkeyup=e=>releaseJump(e.code)
+window.addEventListener('blur',cancelHold)
 document.onvisibilitychange=()=>{if(document.hidden&&mode==='run')pauseGame()}
 function burst(n,hit=false){
  for(let i=0;i<n;i++)dust.push({x:hit?83:61+Math.random()*14,y:hit?146-y:159,vx:Math.random()*(hit?200:70)-90,vy:-Math.random()*95,life:.17+Math.random()*.18,color:hit?'#ff8054':'#ffe9a1'})
@@ -149,8 +196,13 @@ function update(dt){
  let speed=runSpeed()
  dist+=speed*dt;buffer-=dt
  if(y>0||v>0){
- v-=790*dt;y+=v*dt
- if(y<=0){y=v=0;play(2,.55);burst(10);if(buffer>0)jump()}
+ if(heldBy!==null)releaseAge=jumpAge+dt
+ const step=arcTime(jumpAge+dt,releaseAge)-arcTime(jumpAge,releaseAge)
+ jumpAge+=dt
+ const gravity=v>0?1408:1967
+ y+=v*step-.5*gravity*step*step
+ v-=gravity*step
+ if(y<=0){y=v=0;heldBy=null;play(2,.55);burst(10);if(buffer>0)jump(queuedBy)}
  }
  delay-=dt
  if(delay<=0&&(!hazards.length||hazards[0].bird===nextBird)){
@@ -351,7 +403,7 @@ function draw(){
  const phase=['SUNSET','NIGHT','DAY'][Math.floor(score/200)%3]
  box(407,8,65,14,'#0b1934db')
  c.font='bold 9px monospace';c.textAlign='center';c.fillStyle='#77ffdc'
- c.fillText('V9 / '+phase,439,18);c.textAlign='left'
+ c.fillText('V14 / '+phase,439,18);c.textAlign='left'
  for(let p of dust)box(p.x,p.y,2,2,p.color)
  c.restore()
  if(mode==='ready')title()
