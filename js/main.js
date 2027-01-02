@@ -12,8 +12,8 @@ const games = [
   { name: "Dungeon Explorer", category: "Adventure", icon: "🛡️", a: "#70523e", b: "#151e34", glow: "rgba(255,174,105,.28)", path: "#" },
   { name: "Physics Playground", category: "Simulation", icon: "⚛️", a: "#087b9a", b: "#111d39", glow: "rgba(40,220,255,.32)", path: "#" },
   { name: "Angry Trucks", category: "Arcade", icon: "🚚", a: "#b94b36", b: "#33213c", glow: "rgba(255,110,75,.35)", path: "games/angry-trucks/angry-trucks.html" },
-  { name: "Ultimate Fighters", category: "Arcade", icon: "🥊", a: "#a52c45", b: "#17152f", glow: "rgba(255,65,100,.4",path: "games/ultimate-fighters/ultimate-fighters.html" },
-  { name: "Survivor Arena", category: "Arcade", icon: "⚡", a: "#247c9f", b: "#101b39", glow: "rgba(92,231,244,.36)", path: "https://rrddgames-ultimate-fighters-v9.surepartridge2049.chatgpt.site/play", online: "https://rrddgames-ultimate-fighters-v9.surepartridge2049.chatgpt.site/play£online" }
+  { name: "Ultimate Fighters", category: "Arcade", icon: "🥊", a: "#a52c45", b: "#17152f", glow: "rgba(255,65,100,.4)", path: "https://rrddgames-ultimate-fighters-v9.surepartridge2049.chatgpt.site/play", online: "https://rrddgames-ultimate-fighters-v9.surepartridge2049.chatgpt.site/play#online" },
+  { name: "Survivor Arena", category: "Arcade", icon: "⚡", a: "#247c9f", b: "#101b39", glow: "rgba(92,231,244,.36)", path: "games/survivor-arena/index.html" }
 ];
 
 const grid = document.querySelector("#game-grid");
@@ -24,42 +24,75 @@ let activeCategory = "All";
 
 function renderGames() {
   const term = search.value.trim().toLowerCase();
+
   const visible = games.filter(game =>
     (activeCategory === "All" || game.category === activeCategory) &&
     game.name.toLowerCase().includes(term)
   );
 
-  grid.innerHTML = visible.map(game => `
-    ${game.online ? '<div style="position:relative">' : ''}
-
-    <a class="game-card" href="${game.path}" aria-label="Open ${game.name}">
-      <div class="game-art" style="--art-a:${game.a};--art-b:${game.b};--glow:${game.glow}">
-        <span class="game-icon" aria-hidden="true">${game.icon}</span>
+  grid.innerHTML = visible.map(game => {
+    const art = `
+      <div class="game-art" style="
+        --art-a:${game.a};
+        --art-b:${game.b};
+        --glow:${game.glow}">
+        <span class="game-icon" aria-hidden="true">
+          ${game.icon}
+        </span>
       </div>
       <p class="game-name">${game.name}</p>
-      <p class="game-category">${game.category}</p>
-    </a>
+    `;
 
-    ${game.online ? `
-      <a href="${game.online}" style="
-        position:absolute;
-        top:8px;
-        right:8px;
-        z-index:2;
-        background:#071322;
-        color:#84edff;
-        border:1px solid #35dafb;
-        border-radius:7px;
-        font:700 12px Arial;
-        text-decoration:none;
-        padding:10px 9px;">
-        ONLINE 1v1 ↗
+    if (!game.online) return `
+      <a class="game-card" href="${game.path}"
+         aria-label="Open ${game.name}">
+        ${art}
+        <p class="game-category">${game.category}</p>
       </a>
-    </div>` : ''}
-  `).join("");
+    `;
+
+    return `
+      <div class="game-card" style="
+        position:relative;
+        isolation:isolate;
+        min-width:0;
+        box-sizing:border-box;">
+
+        ${art}
+
+        <a href="${game.path}"
+           aria-label="Open ${game.name}"
+           style="position:absolute;inset:0;
+           z-index:1;border-radius:inherit;">
+        </a>
+
+        <p class="game-category" style="
+          display:flex;
+          align-items:center;
+          flex-wrap:wrap;
+          gap:4px 8px;">
+
+          ${game.category}
+
+          <a href="${game.online}" style="
+            position:relative;
+            z-index:2;
+            color:#84edff;
+            font:bold 11px/1.4 Arial;
+            text-decoration:underline;
+            text-underline-offset:3px;
+            white-space:nowrap;">
+            ONLINE 1v1 ↗
+          </a>
+        </p>
+      </div>
+    `;
+  }).join("");
 
   empty.hidden = visible.length !== 0;
-  count.textContent = `${visible.length} ${visible.length === 1 ? "GAME" : "GAMES"}`;
+  count.textContent = `${visible.length} ${
+    visible.length === 1 ? "GAME" : "GAMES"
+  }`;
 }
 
 document.querySelectorAll(".filter").forEach(button => {
